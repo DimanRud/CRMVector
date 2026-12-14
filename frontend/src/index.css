@@ -1,0 +1,112 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  body {
+    @apply bg-canvas text-ink font-sans text-[13px] leading-5;
+    font-feature-settings: 'cv11', 'tnum';
+  }
+  :focus-visible {
+    outline: 2px solid oklch(0.655 0.195 41);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 1ms !important;
+      transition-duration: 1ms !important;
+    }
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-lg border border-line bg-surface text-[13px] font-medium text-ink shadow-xs whitespace-nowrap select-none transition duration-150 ease-out-quart hover:bg-sunken hover:border-line-strong active:scale-[.98] disabled:opacity-50 disabled:pointer-events-none;
+  }
+  .btn-dark {
+    @apply bg-ink text-surface border-ink hover:bg-ink/85 hover:border-ink/85;
+  }
+  .btn-ghost {
+    @apply border-transparent bg-transparent shadow-none text-ink-2 hover:bg-canvas hover:border-transparent hover:text-ink;
+  }
+  .btn-icon {
+    @apply w-8 px-0;
+  }
+  .inp {
+    @apply h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-[13px] text-ink placeholder:text-ink-3 shadow-xs transition duration-150 hover:border-ink-3/70 focus:outline-none focus:border-accent focus:ring-4 focus:ring-accent/15;
+  }
+  textarea.inp {
+    @apply h-auto py-2 leading-5 resize-y;
+  }
+  .lbl {
+    @apply flex items-baseline gap-1.5 text-[12px] font-medium text-ink-2 mb-1.5;
+  }
+  .opt {
+    @apply font-normal text-ink-3;
+  }
+  .fld.is-invalid .inp {
+    @apply border-bad focus:border-bad focus:ring-bad/15;
+  }
+  .cb {
+    @apply w-4 h-4 rounded accent-accent cursor-pointer align-middle;
+  }
+  .pill {
+    @apply inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full text-[12px] font-medium whitespace-nowrap;
+  }
+  .dot {
+    @apply w-1.5 h-1.5 rounded-full bg-current;
+  }
+  .kbd {
+    @apply inline-grid place-items-center h-5 min-w-[20px] px-1 rounded-md border border-line bg-surface text-[11px] font-medium text-ink-3;
+  }
+  .th {
+    @apply h-9 px-3 text-left text-[12px] font-medium text-ink-3 border-b border-line bg-sunken whitespace-nowrap;
+  }
+  .td {
+    @apply h-10 px-3 border-b border-line whitespace-nowrap;
+  }
+  tbody tr:last-child > .td {
+    border-bottom-width: 0;
+  }
+  .nav-item {
+    @apply flex w-full items-center gap-2.5 h-8 px-2.5 rounded-lg text-ink-2 text-left transition duration-150 ease-out-quart hover:bg-surface/70 hover:text-ink;
+  }
+  .nav-item[aria-current='page'] {
+    @apply bg-surface text-ink font-medium shadow-xs ring-1 ring-line;
+  }
+  .seg {
+    @apply inline-flex items-center p-0.5 gap-0.5 rounded-lg bg-canvas border border-line;
+  }
+  .seg > :is(button, a) {
+    @apply inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md text-ink-2 font-medium whitespace-nowrap transition duration-150 ease-out-quart hover:text-ink;
+  }
+  .seg > [aria-pressed='true'],
+  .seg > [aria-selected='true'] {
+    @apply bg-surface text-ink shadow-xs ring-1 ring-line;
+  }
+  .menu {
+    @apply z-[60] min-w-[220px] max-w-[320px] rounded-xl border border-line bg-surface p-1 shadow-pop animate-menu;
+  }
+  .menu-item {
+    @apply flex w-full items-center gap-2 h-8 px-2.5 rounded-lg text-left text-ink-2 transition-colors duration-100 hover:bg-canvas hover:text-ink;
+  }
+  .menu-sep {
+    @apply my-1 h-px bg-line;
+  }
+  .menu-label {
+    @apply px-2.5 pt-1.5 pb-1 text-[11px] font-medium uppercase tracking-[0.06em] text-ink-3;
+  }
+  .section {
+    @apply rounded-xl border border-line bg-surface;
+  }
+  .section-head {
+    @apply flex items-center justify-between gap-3 h-11 px-4 border-b border-line;
+  }
+}
