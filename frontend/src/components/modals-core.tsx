@@ -7,6 +7,7 @@ import { Check, X } from 'lucide-react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { api } from '@/lib/api';
 import { addDaysIso, DEMO_TODAY, fmt, money } from '@/lib/utils';
+import { useRolePath } from '@/lib/role-path';
 import { useSession } from '@/stores/session';
 import { useUi } from '@/stores/ui';
 import { EVENT_TYPES, FU_RESULTS, FU_TYPES, INSTITUTIONS, INST_REQUIRED, INST_TYPE, STAGES, TEST_KINDS, TEST_RESULTS, TOPICS } from '@/mocks/seed';
@@ -78,6 +79,7 @@ function ClientModal() {
   const can = useSession((s) => s.can);
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const rp = useRolePath();
   const { data: fields = [] } = useQuery({ queryKey: ['fields'], queryFn: api.fields });
   const { data: projects = [] } = useQuery({ queryKey: ['projects'], queryFn: api.projects });
   const { data: institutions = [] } = useQuery({ queryKey: ['institutions'], queryFn: api.institutions });
@@ -89,7 +91,7 @@ function ClientModal() {
   const schema = useMemo(() => {
     let s = clientSchema;
     for (const f of writableFields) {
-      if (f.required) s = s.extend({ [f.key]: z.string().trim().min(1, `Обязательное поле: ${f.label}`) }) as never;
+      if (f.required) s = s.extend({ [f.key]: z.string().trim().min(1, 'Обязательное поле') }) as never;
     }
     return s;
   }, [writableFields]);
@@ -163,7 +165,7 @@ function ClientModal() {
     invalidateAll(qc);
     closeModal();
     toast({ title: `Клиент ${created.uik} создан`, sub: selectedProjects.join(', ') });
-    navigate({ to: '/clients' });
+    navigate({ to: rp('/clients') as never });
   };
 
   return (
@@ -888,32 +890,34 @@ function GrantsModal() {
 
 function ProfileModal() {
   const session = useSession((s) => s.session);
-  const switchUser = useSession((s) => s.switchUser);
+  const logout = useSession((s) => s.logout);
   const closeModal = useUi((s) => s.closeModal);
+  const navigate = useNavigate();
   const qc = useQueryClient();
-  const [userId, setUserId] = useState(session?.user.id ?? '');
   if (!session) return null;
-  const peers = session.users.filter((u) => u.role === session.user.role);
   return (
     <Modal
       title="Профиль сотрудника"
-      subtitle="Выбор активного сотрудника текущей роли."
-      submitLabel="Переключить"
+      subtitle="Текущая учётная запись и роль."
+      submitLabel="Выйти из аккаунта"
       onSubmit={async () => {
-        await switchUser(userId);
+        await logout();
         qc.clear();
         closeModal();
+        navigate({ to: '/' as never, replace: true });
       }}
     >
-      <Field id="profileUser" label="Сотрудник">
-        <Select id="profileUser" value={userId} onChange={(e) => setUserId(e.target.value)}>
-          {peers.map((u) => (
-            <option key={u.id} value={u.id}>
-              {u.name}
-            </option>
-          ))}
-        </Select>
-      </Field>
+      <div className="flex flex-col gap-3">
+        <Field id="profileName" label="Сотрудник">
+          <Input id="profileName" value={session.user.name} readOnly />
+        </Field>
+        <Field id="profileLogin" label="Логин">
+          <Input id="profileLogin" value={session.user.login} readOnly />
+        </Field>
+        <Field id="profileRole" label="Роль">
+          <Input id="profileRole" value={session.role.name} readOnly />
+        </Field>
+      </div>
     </Modal>
   );
 }
@@ -986,8 +990,9 @@ export function moneyLabel(n: number) {
 }
 
 export function BackLink() {
+  const rp = useRolePath();
   return (
-    <Link to="/clients" className="btn btn-icon btn-ghost -ml-2">
+    <Link to={rp('/clients') as never} className="btn btn-icon btn-ghost -ml-2">
       ←
     </Link>
   );

@@ -70,6 +70,13 @@
   .opt {
     @apply font-normal text-ink-3;
   }
+  .fld {
+    @apply relative;
+  }
+  .fld.is-invalid::before {
+    content: attr(data-error);
+    @apply pointer-events-none absolute right-0 top-0 text-[0.75rem] font-normal leading-5 text-bad;
+  }
   .fld.is-invalid .inp {
     @apply border-bad focus:border-bad focus:ring-bad/15;
   }

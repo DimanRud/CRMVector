@@ -3,6 +3,7 @@ import { Link, useParams } from '@tanstack/react-router';
 import { Check, Eye, EyeOff, Info, Lock, Plus } from 'lucide-react';
 import { api } from '@/lib/api';
 import { cn, DEMO_TODAY, fmt, fmtDateTime } from '@/lib/utils';
+import { useRolePath } from '@/lib/role-path';
 import { useSession } from '@/stores/session';
 import { useUi } from '@/stores/ui';
 import { EVENT_TYPES, FIELD_DEFINITIONS, PAV, STAGES, TEST_KINDS, TEST_RESULTS } from '@/mocks/seed';
@@ -54,6 +55,7 @@ export function ClientDetailPage() {
   const can = useSession((s) => s.can);
   const session = useSession((s) => s.session);
   const openModal = useUi((s) => s.openModal);
+  const rp = useRolePath();
   const { data: projects = [] } = useQuery({ queryKey: ['projects'], queryFn: api.projects });
   const { data: institutions = [] } = useQuery({ queryKey: ['institutions'], queryFn: api.institutions });
   const { data: fields = [] } = useQuery({ queryKey: ['fields'], queryFn: api.fields });
@@ -64,7 +66,7 @@ export function ClientDetailPage() {
     return (
       <div>
         <Breadcrumbs clientId={clientId} uik="—" />
-        <EmptyState title="Такой карточки нет" text="Возможно, клиент исключён из ваших проектов или ссылка устарела." cta={<Link to="/clients" className="btn">Ко всем клиентам</Link>} />
+        <EmptyState title="Такой карточки нет" text="Возможно, клиент исключён из ваших проектов или ссылка устарела." cta={<Link to={rp('/clients') as never} className="btn">Ко всем клиентам</Link>} />
       </div>
     );
   }
@@ -108,7 +110,7 @@ export function ClientDetailPage() {
             {TABS.map((t) => {
               const count = t.key === 'events' ? events.length : t.key === 'tests' ? tests.length : t.key === 'followups' ? followups.length : undefined;
               return (
-                <Link key={t.key} role="tab" to={`/clients/${c.id}/${t.key}` as never} aria-selected={activeTab === t.key}>
+                <Link key={t.key} role="tab" to={rp(`/clients/${c.id}/${t.key}`) as never} aria-selected={activeTab === t.key}>
                   {t.label}
                   {count != null && <span className="text-ink-3 tabular-nums">{count}</span>}
                 </Link>
@@ -132,7 +134,7 @@ export function ClientDetailPage() {
               )}
               <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_21.25rem] items-start">
                 <div className="flex flex-col gap-5 min-w-0">
-                  <Section title="Последние записи" right={events.length ? <Link to={`/clients/${c.id}/events` as never} className="btn btn-ghost h-7 px-2">Все →</Link> : undefined}>
+                  <Section title="Последние записи" right={events.length ? <Link to={rp(`/clients/${c.id}/events`) as never} className="btn btn-ghost h-7 px-2">Все →</Link> : undefined}>
                     {events.length ? (
                       <ul>
                         {[...events].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4).map((e) => {

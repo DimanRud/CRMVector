@@ -4,6 +4,7 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { ChevronRight, Clock, Plus, Search, TriangleAlert } from 'lucide-react';
 import { api } from '@/lib/api';
 import { addDaysIso, cn, DEMO_TODAY, fmt, plural } from '@/lib/utils';
+import { useRolePath } from '@/lib/role-path';
 import { useSession } from '@/stores/session';
 import { useUi } from '@/stores/ui';
 import { EVENT_TYPES, INST_TYPE, TEST_KINDS } from '@/mocks/seed';
@@ -15,6 +16,7 @@ export function EventsPage() {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const openModal = useUi((s) => s.openModal);
   const session = useSession((s) => s.session);
+  const rp = useRolePath();
   const { data: events = [] } = useQuery({ queryKey: ['events'], queryFn: api.events });
   const { data: clientsPage } = useQuery({ queryKey: ['clients', 'all'], queryFn: () => api.clients({ per: 100 }) });
   const { data: institutions = [] } = useQuery({ queryKey: ['institutions'], queryFn: api.institutions });
@@ -83,7 +85,7 @@ export function EventsPage() {
                             {e.participants.map((p) => (
                               <tr key={e.id + p.cid} className="bg-sunken/60 animate-fade-in">
                                 <td className="td" />
-                                <td className="td" colSpan={2}><Link to={`/clients/${p.cid}` as never} className="inline-flex items-center gap-2 font-mono font-medium hover:text-accent-ink">→ {clients.find((c) => c.id === p.cid)?.uik}</Link></td>
+                                <td className="td" colSpan={2}><Link to={rp(`/clients/${p.cid}`) as never} className="inline-flex items-center gap-2 font-mono font-medium hover:text-accent-ink">→ {clients.find((c) => c.id === p.cid)?.uik}</Link></td>
                                 <td className="td text-ink-2">{institutions.find((i) => i.id === p.inst)?.name ?? 'Без учреждения'}</td>
                                 <td className="td" /><td className="td" />
                                 {rehab && <td className="td">{p.transferred ? <Pill label="Вывезен" tone="ok" /> : <Pill label="Не вывозился" />}</td>}
@@ -113,6 +115,7 @@ export function TestsPage() {
   const [q, setQ] = useState('');
   const openModal = useUi((s) => s.openModal);
   const session = useSession((s) => s.session);
+  const rp = useRolePath();
   const can = useSession((s) => s.can);
   const { data: allTests = [] } = useQuery({ queryKey: ['tests', 'all'], queryFn: () => api.tests() });
   const { data: tests = [] } = useQuery({ queryKey: ['tests', kind, q], queryFn: () => api.tests(kind, q) });
@@ -146,7 +149,7 @@ export function TestsPage() {
               {tests.map((t) => (
                 <tr key={t.id} className="hover:bg-sunken">
                   <td className="td tabular-nums">{fmt(t.date)}</td>
-                  <td className="td"><Link to={`/clients/${t.cid}/tests` as never} className="font-mono font-semibold hover:text-accent-ink">{clients.find((c) => c.id === t.cid)?.uik}</Link></td>
+                  <td className="td"><Link to={rp(`/clients/${t.cid}/tests`) as never} className="font-mono font-semibold hover:text-accent-ink">{clients.find((c) => c.id === t.cid)?.uik}</Link></td>
                   <td className="td">{t.by}</td>
                   <td className="td">{institutions.find((i) => i.id === t.inst)?.name ?? 'Без учреждения'}</td>
                   <td className="td">{t.repeat ? 'Да' : <span className="text-ink-3">Нет</span>}</td>
@@ -169,6 +172,7 @@ export function FollowupsPage() {
   const navigate = useNavigate();
   const openModal = useUi((s) => s.openModal);
   const can = useSession((s) => s.can);
+  const rp = useRolePath();
   const { data: clientsPage } = useQuery({ queryKey: ['clients', 'all'], queryFn: () => api.clients({ per: 100 }) });
   const { data: followups = [] } = useQuery({ queryKey: ['followups'], queryFn: api.followups });
   const { data: cases = [] } = useQuery({ queryKey: ['cases'], queryFn: api.cases });
@@ -211,7 +215,7 @@ export function FollowupsPage() {
               return (
                 <article key={c.id} className="group relative overflow-hidden rounded-xl border border-line bg-surface p-4 pb-5 flex flex-col gap-4 transition hover:-translate-y-0.5 hover:shadow-pop">
                   <div className="flex items-center gap-2">
-                    <Link to={`/clients/${c.id}/followups` as never} className="font-mono font-semibold hover:text-accent-ink">{c.uik}</Link>
+                    <Link to={rp(`/clients/${c.id}/followups`) as never} className="font-mono font-semibold hover:text-accent-ink">{c.uik}</Link>
                     <span className="text-ink-3">·</span>
                     {st === 'overdue' ? <span className="inline-flex items-center gap-1.5 text-bad font-medium"><TriangleAlert className="w-3.5 h-3.5" />Просрочен</span> : <span className="inline-flex items-center gap-1.5 text-info font-medium"><Clock className="w-3.5 h-3.5" />Ждёт контакта</span>}
                   </div>
@@ -220,7 +224,7 @@ export function FollowupsPage() {
                   <div className="mt-auto flex items-center gap-2">
                     <span className="text-ink-3">{last?.staff ?? '—'}</span>
                     <Button className="ml-auto h-8" onClick={() => openModal('followup', { cid: c.id })} disabled={!can('follow_up', 'result', 'write')}>Контакт</Button>
-                    <Button variant="dark" className="rounded-full w-8 px-0" onClick={() => navigate({ to: `/clients/${c.id}/followups` as never })} aria-label={`Открыть ${c.uik}`}>→</Button>
+                    <Button variant="dark" className="rounded-full w-8 px-0" onClick={() => navigate({ to: rp(`/clients/${c.id}/followups`) as never })} aria-label={`Открыть ${c.uik}`}>→</Button>
                   </div>
                   <span className={cn('absolute inset-x-0 bottom-0 h-[0.1875rem]', st === 'overdue' ? 'bg-bad' : 'bg-info')} />
                 </article>
@@ -237,6 +241,7 @@ export function FollowupsPage() {
 
 export function InstitutionsPage() {
   const navigate = useNavigate();
+  const rp = useRolePath();
   const { data: institutions = [] } = useQuery({ queryKey: ['institutions'], queryFn: api.institutions });
   const { data: clientsPage } = useQuery({ queryKey: ['clients', 'all'], queryFn: () => api.clients({ per: 100 }) });
   const { data: events = [] } = useQuery({ queryKey: ['events'], queryFn: api.events });
@@ -254,7 +259,7 @@ export function InstitutionsPage() {
             {institutions.map((i) => {
               const evs = events.filter((e) => e.inst === i.id).sort((a, b) => b.date.localeCompare(a.date));
               return (
-                <tr key={i.id} className="group cursor-pointer hover:bg-sunken" onClick={() => navigate({ to: '/clients', search: { inst: i.id } as never })}>
+                <tr key={i.id} className="group cursor-pointer hover:bg-sunken" onClick={() => navigate({ to: rp('/clients') as never, search: { inst: i.id } as never })}>
                   <td className="td font-medium">{i.name}</td>
                   <td className="td"><Pill label={INST_TYPE[i.type]!} tone={i.type === 'ufic' ? 'accent' : i.type === 'other' ? 'gray' : 'info'} dot={false} /></td>
                   <td className="td tabular-nums">{clients.filter((c) => c.inst === i.id).length}</td>

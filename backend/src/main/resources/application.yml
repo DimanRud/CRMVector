@@ -2,7 +2,7 @@ spring:
   application:
     name: crm-backend
   datasource:
-    url: ${DB_URL:jdbc:postgresql://127.0.0.1:5432/crm_nko}
+    url: ${DB_URL:jdbc:postgresql://127.0.0.1:5432/vecl0026}
     username: ${DB_USER:crm}
     password: ${DB_PASSWORD:crm_dev_password}
   jpa:
@@ -20,7 +20,11 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ${KEYCLOAK_ISSUER:http://127.0.0.1:8180/realms/crm-nko}
+          issuer-uri: ${KEYCLOAK_ISSUER:}
+
+app:
+  security:
+    keycloak-enabled: ${KEYCLOAK_ENABLED:false}
 
 server:
   port: 8080

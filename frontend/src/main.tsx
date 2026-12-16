@@ -17,11 +17,15 @@ const queryClient = new QueryClient({
 
 async function bootstrap() {
   if (import.meta.env.DEV || import.meta.env.VITE_ENABLE_MSW === 'true') {
-    const { worker } = await import('./mocks/browser');
-    await worker.start({
-      onUnhandledRequest: 'bypass',
-      serviceWorker: { url: '/mockServiceWorker.js' },
-    });
+    try {
+      const { worker } = await import('./mocks/browser');
+      await worker.start({
+        onUnhandledRequest: 'bypass',
+        serviceWorker: { url: `${import.meta.env.BASE_URL}mockServiceWorker.js` },
+      });
+    } catch (e) {
+      console.error('Не удалось запустить демо-режим MSW', e);
+    }
   }
 
   createRoot(document.getElementById('root')!).render(
