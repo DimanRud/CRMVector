@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { api, ApiError, setAuthToken } from '@/lib/api';
+import { ROLE_CREDENTIALS } from '@/mocks/credentials';
 
 describe('REST API via MSW', () => {
   afterEach(() => {
@@ -24,6 +25,20 @@ describe('REST API via MSW', () => {
     const page = await api.clients({ page: 1, per: 5, sort: 'uik', dir: 'asc' });
     expect(page.items).toHaveLength(5);
     expect(page.total).toBeGreaterThan(5);
+  });
+
+  it.each(ROLE_CREDENTIALS)('authenticates $role with $login and returns its session', async ({ login, password, role }) => {
+    const { token, role: returnedRole } = await api.login({ login, password });
+    setAuthToken(token);
+    expect(returnedRole).toBe(role);
+
+    const session = await api.session();
+    expect(session.role.base).toBe(role);
+    expect(session.user.login).toBe(login);
+    expect(session.pages.length).toBeGreaterThan(0);
+
+    await api.logout();
+    setAuthToken(null);
   });
 
   it('forbids switching roles or users over HTTP', async () => {

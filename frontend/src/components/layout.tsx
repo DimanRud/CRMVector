@@ -29,7 +29,7 @@ import {
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { fmt, initials } from '@/lib/utils';
-import { roleHome, useRolePath } from '@/lib/role-path';
+import { roleHome, rolePagePath, useRolePath } from '@/lib/role-path';
 import { useCurrentDate } from '@/lib/use-current-date';
 import { useSession } from '@/stores/session';
 import { useUi } from '@/stores/ui';
@@ -143,6 +143,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   const pages = session.pages;
+  const firstPagePath = rolePagePath(session.role.base, pages[0]);
 
   return (
     <div className="flex min-h-dvh">
@@ -151,13 +152,16 @@ export function AppShell({ children }: { children: ReactNode }) {
         className={`w-[15.75rem] shrink-0 h-dvh sticky top-0 flex flex-col gap-4 p-3 overflow-y-auto max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-40 max-lg:bg-canvas max-lg:shadow-pop max-lg:transition-transform max-lg:duration-300 ${sidebarOpen ? 'max-lg:translate-x-0' : 'max-lg:-translate-x-full'}`}
         aria-label="Боковая панель"
       >
-        <div className="flex items-center gap-2.5 rounded-xl bg-surface border border-line p-2 shadow-xs">
-          <div className="grid place-items-center w-8 h-8 rounded-lg bg-ink text-surface text-[0.8125rem] font-semibold">Н</div>
-          <div className="leading-tight min-w-0">
-            <div className="font-semibold truncate">Фонд «Пример»</div>
-            <div className="text-[0.75rem] text-ink-3">CRM, фаза P1</div>
-          </div>
-          <Button variant="icon-ghost" className="ml-auto w-7 h-7 lg:hidden" onClick={() => setSidebarOpen(false)} aria-label="Закрыть меню">
+        <div className="flex items-center gap-2 rounded-xl bg-surface border border-line p-2 shadow-xs">
+          <Link
+            to={firstPagePath as never}
+            className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg transition hover:bg-canvas"
+            aria-label="VectorLiveCRM — на первый раздел роли"
+          >
+            <span className="grid place-items-center w-8 h-8 shrink-0 rounded-lg bg-ink text-surface text-[0.8125rem] font-semibold">V</span>
+            <span className="font-semibold truncate">VectorLiveCRM</span>
+          </Link>
+          <Button variant="icon-ghost" className="ml-auto w-7 h-7 shrink-0 lg:hidden" onClick={() => setSidebarOpen(false)} aria-label="Закрыть меню">
             <X className="w-4 h-4" />
           </Button>
         </div>
@@ -193,10 +197,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="px-2.5 pb-1.5 text-[0.6875rem] font-medium uppercase tracking-[0.06em] text-ink-3">{session.role.name}</div>
             {pages.map((page) => {
               const Icon = PAGE_ICONS[page] ?? Table2;
-              const isHome = page === 'role-home' || (page === 'work' && session.role.base === 'outreach');
               const active = activeSection === page;
               return (
-                <Link key={page} to={(isHome ? homePath : rp(`/${page}`)) as never} className="nav-item" aria-current={active ? 'page' : undefined}>
+                <Link key={page} to={rolePagePath(session.role.base, page) as never} className="nav-item" aria-current={active ? 'page' : undefined}>
                   <Icon className="w-4 h-4 shrink-0" />
                   <span className="truncate">{ROLE_LABELS[page] ?? page}</span>
                   {page === 'clients' && dashboard && <span className="ml-auto text-[0.75rem] text-ink-3 tabular-nums">{dashboard.metrics.clients}</span>}

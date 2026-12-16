@@ -16,3 +16,7 @@ test-results/
 
 # Markdown-документы не публикуются в GitHub
 *.md
+
+# Выгрузки БД и учётные данные не публикуются в GitHub
+*.xlsx
+*.csv

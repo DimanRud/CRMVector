@@ -6,41 +6,41 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import ru.nko.crm.auth.HesheRoles;
 
 @RestController
 @RequestMapping("/api/me")
 public class SessionController {
 
-    private static final List<String> ADMIN_PAGES = List.of(
-            "role-home", "projects", "team", "role-settings", "kit-catalog", "assets", "tokens", "audit", "error-log", "reports");
-    private static final List<String> ADMIN_OPS = List.of("admin", "projects", "team", "reports");
-    private static final List<String> ALL_PROJECTS = List.of("hiv_testing", "support", "rehab_squad");
-
     @GetMapping("/session")
     public Map<String, Object> session(Authentication authentication) {
         String login = authentication.getName();
+        var profile = HesheRoles.byLogin(login);
+        if (profile == null) {
+            throw new IllegalArgumentException("Роль пользователя не найдена");
+        }
         var user = Map.<String, Object>of(
-                "id", "admin",
-                "name", "Администратор С.",
+                "id", "user-" + profile.id(),
+                "name", profile.fullName(),
                 "login", login,
-                "role", "admin",
-                "projects", ALL_PROJECTS,
+                "role", profile.id(),
+                "projects", profile.projects(),
                 "active", true,
                 "firstLogin", false);
         var role = Map.<String, Object>of(
-                "id", "admin",
-                "name", "Суперадминистратор",
-                "base", "admin",
-                "pages", ADMIN_PAGES,
-                "ops", ADMIN_OPS,
+                "id", profile.id(),
+                "name", profile.name(),
+                "base", profile.id(),
+                "pages", profile.pages(),
+                "ops", profile.ops(),
                 "active", true);
         return Map.of(
                 "user", user,
                 "role", role,
                 "users", List.of(user),
-                "projects", ALL_PROJECTS,
-                "pages", ADMIN_PAGES,
-                "ops", ADMIN_OPS,
+                "projects", profile.projects(),
+                "pages", profile.pages(),
+                "ops", profile.ops(),
                 "grants", Map.of());
     }
 }

@@ -29,8 +29,9 @@ public class AuthTokenFilter extends OncePerRequestFilter {
         if (header != null && header.startsWith("Bearer ")) {
             String login = tokenStore.resolve(header.substring(7).trim());
             if (login != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                var authorities = "admin".equals(login)
-                        ? List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))
+                var profile = HesheRoles.byLogin(login);
+                var authorities = profile != null
+                        ? List.of(new SimpleGrantedAuthority("ROLE_" + profile.id().toUpperCase()))
                         : List.of();
                 SecurityContextHolder.getContext()
                         .setAuthentication(new UsernamePasswordAuthenticationToken(login, null, authorities));

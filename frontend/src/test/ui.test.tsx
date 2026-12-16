@@ -67,4 +67,23 @@ describe('CRM auth and role routing', () => {
     expect(await screen.findByRole('heading', { name: 'Вход в систему' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/');
   });
+
+  it('logs outreach in with atradmin and keeps it inside /outreach', async () => {
+    const user = userEvent.setup();
+    const router = renderApp('/');
+
+    await user.type(await screen.findByLabelText('Логин'), 'atradmin');
+    await user.type(screen.getByLabelText('Пароль'), 'atradmin');
+    await user.click(screen.getByRole('button', { name: 'Войти' }));
+
+    expect(await screen.findByRole('heading', { name: 'Моя работа' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/outreach');
+
+    await act(() => router.navigate({ to: '/outreach/clients' as never }));
+    expect(await screen.findByRole('heading', { name: /Клиенты/ })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/outreach/clients');
+
+    await act(() => router.navigate({ to: '/admin' as never }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/outreach'));
+  });
 });

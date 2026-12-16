@@ -1,4 +1,5 @@
 import { addDaysIso, DEMO_TODAY, serializeReport } from '@/lib/utils';
+import { ROLE_CREDENTIALS } from './credentials';
 import type {
   Campaign,
   Client,
@@ -122,13 +123,15 @@ export class CrmEngine {
   }
 
   login(login: string, password: string) {
-    this.assert(login.trim() === 'admin' && password === 'admin', 'Неверный логин или пароль', 401);
-    const admin = this.state.users.find((u) => u.role === 'admin' && u.active);
-    this.assert(admin, 'Суперадминистратор не найден', 403);
-    this.userId = admin.id;
-    this.authUserId = admin.id;
+    const normalized = login.trim();
+    const cred = ROLE_CREDENTIALS.find((c) => c.login === normalized && c.password === password);
+    this.assert(cred, 'Неверный логин или пароль', 401);
+    const user = this.state.users.find((u) => u.role === cred.role && u.active);
+    this.assert(user, 'Сотрудник с такой ролью не найден', 403);
+    this.userId = user.id;
+    this.authUserId = user.id;
     this.authToken = this.uid('tok');
-    return { token: this.authToken, role: 'admin' as const };
+    return { token: this.authToken, role: cred.role };
   }
 
   logout() {
@@ -138,8 +141,8 @@ export class CrmEngine {
 
   requireAuth(token?: string | null) {
     this.assert(Boolean(this.authUserId && this.authToken && token === this.authToken), 'Требуется вход в систему', 401);
-    const u = this.state.users.find((u) => u.id === this.authUserId && u.active && u.role === 'admin');
-    this.assert(u, 'Доступна только роль суперадминистратора', 403);
+    const u = this.state.users.find((u) => u.id === this.authUserId && u.active);
+    this.assert(u, 'Профиль отключён', 403);
     this.userId = u.id;
   }
 

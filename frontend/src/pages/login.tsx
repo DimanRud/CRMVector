@@ -45,11 +45,8 @@ export function LoginPage() {
     <div className="min-h-dvh grid place-items-center bg-canvas px-4 py-10">
       <div className="w-full max-w-[24rem]">
         <div className="flex items-center gap-3 mb-5">
-          <div className="grid place-items-center w-10 h-10 rounded-lg bg-ink text-surface text-[0.9375rem] font-semibold">Н</div>
-          <div className="leading-tight">
-            <div className="font-semibold text-[1rem]">Фонд «Пример»</div>
-            <div className="text-ink-3 text-[0.75rem]">CRM для НКО</div>
-          </div>
+          <div className="grid place-items-center w-10 h-10 rounded-lg bg-ink text-surface text-[0.9375rem] font-semibold">V</div>
+          <div className="font-semibold text-[1.0625rem]">VectorLiveCRM</div>
         </div>
         <form className="section p-6 flex flex-col gap-4 shadow-xs" onSubmit={onSubmit} noValidate>
           <div>

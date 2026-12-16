@@ -34,11 +34,12 @@ public class AuthController {
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
         String login = request.login().trim();
         var user = users.findById(login).orElse(null);
-        if (user == null || !user.getPrID().equals(request.password()) || !"admin".equals(user.getUsID())) {
+        var profile = HesheRoles.byLogin(login);
+        if (user == null || profile == null || !user.getPrID().equals(request.password())) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("message", "Неверный логин или пароль"));
         }
-        return ResponseEntity.ok(new LoginResponse(tokenStore.issue(user.getUsID()), "admin"));
+        return ResponseEntity.ok(new LoginResponse(tokenStore.issue(user.getUsID()), profile.id()));
     }
 
     @PostMapping("/logout")
