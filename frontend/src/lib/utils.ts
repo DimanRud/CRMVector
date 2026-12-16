@@ -9,6 +9,10 @@ export function cn(...inputs: ClassValue[]) {
 
 export const DEMO_TODAY = '2026-10-13';
 
+export function currentDateIso(): string {
+  return format(new Date(), 'yyyy-MM-dd');
+}
+
 export function pad(n: number) {
   return String(n).padStart(2, '0');
 }

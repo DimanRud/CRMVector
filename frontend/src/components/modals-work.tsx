@@ -101,7 +101,7 @@ function TaskCommentModal({ ctx }: { ctx: { id?: string } }) {
           task.comments.map((c, i) => (
             <p key={i} className="mb-2 whitespace-pre-wrap last:mb-0">
               {c.text}
-              <span className="block text-ink-3 text-[12px]">
+              <span className="block text-ink-3 text-[0.75rem]">
                 {c.by} · {fmt(c.at)}
               </span>
             </p>

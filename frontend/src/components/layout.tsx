@@ -27,11 +27,12 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '@/lib/api';
-import { DEMO_TODAY, fmt, initials } from '@/lib/utils';
+import { fmt, initials } from '@/lib/utils';
+import { useCurrentDate } from '@/lib/use-current-date';
 import { useSession } from '@/stores/session';
 import { useUi } from '@/stores/ui';
 import { ROLE_LABELS } from '@/mocks/seed';
-import { Button } from './ui';
+import { Button, Select } from './ui';
 
 const PAGE_ICONS: Record<string, typeof Users> = {
   work: Calendar,
@@ -63,6 +64,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [projectFilter, setProjectFilter] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState('');
+  const todayIso = useCurrentDate();
 
   const { data: dashboard } = useQuery({ queryKey: ['dashboard'], queryFn: api.dashboard, enabled: !!session });
   const { data: projects = [] } = useQuery({ queryKey: ['projects'], queryFn: api.projects, enabled: !!session });
@@ -136,14 +138,14 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="flex min-h-dvh">
       {sidebarOpen && <div className="fixed inset-0 z-30 bg-ink/30 animate-fade-in lg:hidden" onClick={() => setSidebarOpen(false)} />}
       <aside
-        className={`w-[252px] shrink-0 h-dvh sticky top-0 flex flex-col gap-4 p-3 overflow-y-auto max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-40 max-lg:bg-canvas max-lg:shadow-pop max-lg:transition-transform max-lg:duration-300 ${sidebarOpen ? 'max-lg:translate-x-0' : 'max-lg:-translate-x-full'}`}
+        className={`w-[15.75rem] shrink-0 h-dvh sticky top-0 flex flex-col gap-4 p-3 overflow-y-auto max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-40 max-lg:bg-canvas max-lg:shadow-pop max-lg:transition-transform max-lg:duration-300 ${sidebarOpen ? 'max-lg:translate-x-0' : 'max-lg:-translate-x-full'}`}
         aria-label="Боковая панель"
       >
         <div className="flex items-center gap-2.5 rounded-xl bg-surface border border-line p-2 shadow-xs">
-          <div className="grid place-items-center w-8 h-8 rounded-lg bg-ink text-surface text-[13px] font-semibold">Н</div>
+          <div className="grid place-items-center w-8 h-8 rounded-lg bg-ink text-surface text-[0.8125rem] font-semibold">Н</div>
           <div className="leading-tight min-w-0">
             <div className="font-semibold truncate">Фонд «Пример»</div>
-            <div className="text-[12px] text-ink-3">CRM, фаза P1</div>
+            <div className="text-[0.75rem] text-ink-3">CRM, фаза P1</div>
           </div>
           <Button variant="icon-ghost" className="ml-auto w-7 h-7 lg:hidden" onClick={() => setSidebarOpen(false)} aria-label="Закрыть меню">
             <X className="w-4 h-4" />
@@ -178,7 +180,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <div className="flex flex-col gap-4">
           <nav className="flex flex-col gap-0.5" aria-label="Разделы">
-            <div className="px-2.5 pb-1.5 text-[11px] font-medium uppercase tracking-[0.06em] text-ink-3">{session.role.name}</div>
+            <div className="px-2.5 pb-1.5 text-[0.6875rem] font-medium uppercase tracking-[0.06em] text-ink-3">{session.role.name}</div>
             {pages.map((page) => {
               const Icon = PAGE_ICONS[page] ?? Table2;
               const active = activeSection === page;
@@ -186,7 +188,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Link key={page} to={`/${page}` as never} className="nav-item" aria-current={active ? 'page' : undefined}>
                   <Icon className="w-4 h-4 shrink-0" />
                   <span className="truncate">{ROLE_LABELS[page] ?? page}</span>
-                  {page === 'clients' && dashboard && <span className="ml-auto text-[12px] text-ink-3 tabular-nums">{dashboard.metrics.clients}</span>}
+                  {page === 'clients' && dashboard && <span className="ml-auto text-[0.75rem] text-ink-3 tabular-nums">{dashboard.metrics.clients}</span>}
                   {page === 'followups' && unread > 0 && (
                     <span className="ml-auto pill h-5 px-1.5 rounded-md bg-accent-soft text-accent-ink tabular-nums">{unread}</span>
                   )}
@@ -197,12 +199,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           {pages.includes('clients') && (
             <div>
-              <button className="flex w-full items-center gap-1 px-2.5 pb-1.5 text-[11px] font-medium uppercase tracking-[0.06em] text-ink-3 hover:text-ink" onClick={() => setTreeOpen((v) => !v)} aria-expanded={treeOpen}>
+              <button className="flex w-full items-center gap-1 px-2.5 pb-1.5 text-[0.6875rem] font-medium uppercase tracking-[0.06em] text-ink-3 hover:text-ink" onClick={() => setTreeOpen((v) => !v)} aria-expanded={treeOpen}>
                 <ChevronDown className={`w-3.5 h-3.5 transition-transform ${treeOpen ? '' : '-rotate-90'}`} />
                 Мои проекты
               </button>
               {treeOpen && (
-                <div className="ml-[17px] pl-2.5 border-l border-line flex flex-col gap-0.5 animate-fade-in">
+                <div className="ml-[1.0625rem] pl-2.5 border-l border-line flex flex-col gap-0.5 animate-fade-in">
                   {projects.map((p) => {
                     const on = activeSection === 'clients' && projectFilter === p.id;
                     return (
@@ -215,7 +217,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                           navigate({ to: '/clients', search: (next ? { project: next } : {}) as never });
                         }}
                       >
-                        <i className="w-2 h-2 rounded-[3px] shrink-0" style={{ background: p.color }} />
+                        <i className="w-2 h-2 rounded-[0.1875rem] shrink-0" style={{ background: p.color }} />
                         <span className="truncate">{p.short}</span>
                       </button>
                     );
@@ -229,7 +231,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="mt-auto flex flex-col gap-0.5">
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
-              <button className="nav-item">
+              <button className="nav-item hidden">
                 <HelpCircle className="w-4 h-4" />
                 Горячие клавиши
               </button>
@@ -250,33 +252,33 @@ export function AppShell({ children }: { children: ReactNode }) {
               </DropdownMenu.Content>
             </DropdownMenu.Portal>
           </DropdownMenu.Root>
-          <button className="nav-item" onClick={() => openModal('grants')}>
+          <button className="nav-item hidden" onClick={() => openModal('grants')}>
             <KeyRound className="w-4 h-4" />
             Мой доступ к полям
           </button>
         </div>
 
         <button className="flex items-center gap-2.5 rounded-xl bg-surface border border-line p-2 shadow-xs text-left transition hover:border-line-strong" onClick={() => openModal('profile')}>
-          <span className="grid place-items-center w-8 h-8 rounded-full bg-accent-soft text-accent-ink text-[12px] font-semibold">{initials(session.user.name)}</span>
+          <span className="grid place-items-center w-8 h-8 rounded-full bg-accent-soft text-accent-ink text-[0.75rem] font-semibold">{initials(session.user.name)}</span>
           <span className="leading-tight min-w-0">
             <span className="block font-medium truncate">{session.user.name}</span>
-            <span className="block text-[12px] text-ink-3">{session.role.name}</span>
+            <span className="block text-[0.75rem] text-ink-3">{session.role.name}</span>
           </span>
           <ChevronsUpDown className="ml-auto w-4 h-4 text-ink-3" />
         </button>
       </aside>
 
       <div className="flex-1 min-w-0 p-2 lg:pl-0 max-sm:p-0">
-        <div className="min-h-[calc(100dvh-16px)] max-sm:min-h-dvh bg-surface rounded-2xl max-sm:rounded-none border border-line shadow-xs flex flex-col">
+        <div className="min-h-[calc(100dvh-1rem)] max-sm:min-h-dvh bg-surface rounded-2xl max-sm:rounded-none border border-line shadow-xs flex flex-col">
           <header className="flex items-center gap-2 px-4 lg:px-6 h-12 border-b border-line shrink-0">
             <Button variant="icon-ghost" className="lg:hidden -ml-2" onClick={() => setSidebarOpen(true)} aria-label="Открыть меню">
               <Menu className="w-4 h-4" />
             </Button>
-            <Link to={homePath as never} className="text-ink-3 text-[12px] hover:text-ink truncate">
-              Демо-дата {fmt(DEMO_TODAY)}
+            <Link to={homePath as never} className="app-current-date text-ink-3 text-[0.75rem] hover:text-ink truncate" data-date={todayIso}>
+              {fmt(todayIso)}
             </Link>
             <div className="ml-auto flex items-center gap-2 shrink-0">
-              <span className="hidden xl:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-canvas text-ink-2 text-[12px]">
+              <span className="hidden xl:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-canvas text-ink-2 text-[0.75rem]">
                 <Lock className="w-3.5 h-3.5" />
                 Просмотр чувствительных полей пишется в журнал
               </span>
@@ -288,7 +290,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   </Button>
                 </Popover.Trigger>
                 <Popover.Portal>
-                  <Popover.Content className="menu w-[300px]" align="end">
+                  <Popover.Content className="menu w-[18.75rem]" align="end">
                     <div className="menu-label">Уведомления</div>
                     {unread === 0 ? (
                       <p className="px-2.5 py-2 text-ink-3">Просроченных контактов нет.</p>
@@ -300,7 +302,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                             <span className="block text-ink">
                               Просрочен контакт: <span className="font-mono">{c.uik}</span>
                             </span>
-                            <span className="block text-[12px] text-ink-3">План был {fmt(c.planned)}</span>
+                            <span className="block text-[0.75rem] text-ink-3">План был {fmt(c.planned)}</span>
                           </span>
                         </Link>
                       ))
@@ -310,7 +312,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       <KeyRound className="w-4 h-4 mt-0.5 text-ink-3" />
                       <span className="leading-tight">
                         <span className="block text-ink">Права на поля настраивает суперадминистратор</span>
-                        <span className="block text-[12px] text-ink-3">Изменения применяются при входе в профиль</span>
+                        <span className="block text-[0.75rem] text-ink-3">Изменения применяются при входе в профиль</span>
                       </span>
                     </div>
                   </Popover.Content>
@@ -319,9 +321,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               <label className="sr-only" htmlFor="demoRole">
                 Демо-роль
               </label>
-              <select
+              <Select
                 id="demoRole"
-                className="inp h-8 w-[190px] max-sm:w-[128px]"
+                className="h-8 w-[11.875rem] max-sm:w-[8rem]"
                 title="Переключить роль в прототипе"
                 value={session.user.role}
                 onChange={async (e) => {
@@ -337,7 +339,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       {u.role === session.user.role ? session.role.name : u.role === 'outreach' ? 'Аутрич-сотрудник' : u.role === 'coord' ? 'Координатор' : u.role === 'pm' ? 'Руководитель проекта' : u.role === 'psych' ? 'Психолог' : u.role === 'warehouse' ? 'Склад' : u.role === 'director' ? 'Директор' : u.role === 'admin' ? 'Суперадминистратор' : 'Фандрайзер'}
                     </option>
                   ))}
-              </select>
+              </Select>
             </div>
           </header>
           <main className="flex-1 min-w-0">{children}</main>
@@ -453,7 +455,7 @@ export function Breadcrumbs({ clientId, uik }: { clientId: string; uik: string }
           {uik}
         </span>
       </nav>
-      <span className="ml-auto text-ink-3 text-[12px] font-mono">{clientId.slice(0, 8)}</span>
+      <span className="ml-auto text-ink-3 text-[0.75rem] font-mono">{clientId.slice(0, 8)}</span>
     </div>
   );
 }

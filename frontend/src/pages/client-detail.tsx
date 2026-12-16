@@ -40,7 +40,7 @@ export function ResultCell({ test }: { test: HivTest }) {
   return (
     <span className="inline-flex items-center gap-2">
       {revealed ? <Pill label={label} tone={tone as never} /> : <span className="font-mono tracking-[0.25em] text-ink-3 select-none" aria-label="Скрыто">••••••</span>}
-      <Button className="h-7 px-2 text-[12px]" aria-pressed={!!revealed} disabled={mutation.isPending} onClick={() => (revealed ? hideTest(test.id) : mutation.mutate())}>
+      <Button className="h-7 px-2 text-[0.75rem]" aria-pressed={!!revealed} disabled={mutation.isPending} onClick={() => (revealed ? hideTest(test.id) : mutation.mutate())}>
         {revealed ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
         {revealed ? 'Скрыть' : 'Показать'}
       </Button>
@@ -91,7 +91,7 @@ export function ClientDetailPage() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="font-mono text-[24px] leading-8 font-semibold tracking-[-0.02em]">{c.uik}</h1>
+              <h1 className="font-mono text-[1.5rem] leading-8 font-semibold tracking-[-0.02em]">{c.uik}</h1>
               <StatusPill status={c.status} />
             </div>
             <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1 text-ink-3">
@@ -130,7 +130,7 @@ export function ClientDetailPage() {
                   </div>
                 </Section>
               )}
-              <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px] items-start">
+              <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_21.25rem] items-start">
                 <div className="flex flex-col gap-5 min-w-0">
                   <Section title="Последние записи" right={events.length ? <Link to={`/clients/${c.id}/events` as never} className="btn btn-ghost h-7 px-2">Все →</Link> : undefined}>
                     {events.length ? (
@@ -138,11 +138,11 @@ export function ClientDetailPage() {
                         {[...events].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4).map((e) => {
                           const p = e.participants.find((x) => x.cid === c.id);
                           return (
-                            <li key={e.id} className="grid grid-cols-[84px_minmax(0,1fr)_auto] max-sm:grid-cols-1 gap-x-4 gap-y-1 px-4 py-3 border-b border-line last:border-0">
+                            <li key={e.id} className="grid grid-cols-[5.25rem_minmax(0,1fr)_auto] max-sm:grid-cols-1 gap-x-4 gap-y-1 px-4 py-3 border-b border-line last:border-0">
                               <time className="text-ink-3 tabular-nums">{fmt(e.date)}</time>
                               <div className="min-w-0">
                                 <div className="flex items-center gap-2 font-medium">
-                                  <i className="w-2 h-2 rounded-[3px]" style={{ background: EVENT_TYPES[e.type]?.c }} />
+                                  <i className="w-2 h-2 rounded-[0.1875rem]" style={{ background: EVENT_TYPES[e.type]?.c }} />
                                   {EVENT_TYPES[e.type]?.label}
                                 </div>
                                 <div className="mt-0.5 text-ink-3 truncate">{institutions.find((i) => i.id === e.inst)?.name ?? 'Без учреждения'} · {e.staff} · {e.topic}</div>
@@ -157,11 +157,11 @@ export function ClientDetailPage() {
                     )}
                   </Section>
 
-                  <Section title="Тесты" right={<span className="flex items-center gap-1.5 text-[12px] text-ink-3"><Lock className="w-3.5 h-3.5" />Результат открывается по кнопке</span>}>
+                  <Section title="Тесты" right={<span className="flex items-center gap-1.5 text-[0.75rem] text-ink-3"><Lock className="w-3.5 h-3.5" />Результат открывается по кнопке</span>}>
                     {tests.length ? (
                       <div>
                         {[...tests].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3).map((t) => (
-                          <div key={t.id} className="grid grid-cols-[84px_minmax(0,1fr)_auto] max-sm:grid-cols-1 items-center gap-x-4 gap-y-1.5 px-4 py-3 border-b border-line last:border-0">
+                          <div key={t.id} className="grid grid-cols-[5.25rem_minmax(0,1fr)_auto] max-sm:grid-cols-1 items-center gap-x-4 gap-y-1.5 px-4 py-3 border-b border-line last:border-0">
                             <time className="text-ink-3 tabular-nums">{fmt(t.date)}</time>
                             <div className="min-w-0">
                               <div className="font-medium">{TEST_KINDS[t.kind]}, экспресс-тест</div>
@@ -184,7 +184,7 @@ export function ClientDetailPage() {
                         const val = renderFieldValue(f.key, f.extra);
                         const writable = can('client', f.key, 'write');
                         return (
-                          <div key={f.key} className="grid grid-cols-[112px_minmax(0,1fr)] items-center gap-3 py-2 border-b border-line last:border-0 min-h-[40px]">
+                          <div key={f.key} className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-3 py-2 border-b border-line last:border-0 min-h-[2.5rem]">
                             <span className="text-ink-3">{f.label}</span>
                             <span className={cn('flex items-center gap-2', !val && 'text-ink-3')}>
                               {val || 'Не указано'}
@@ -202,10 +202,10 @@ export function ClientDetailPage() {
                         const def = projects.find((x) => x.id === p.code);
                         return (
                           <li key={p.code} className="flex items-center gap-3 py-2.5 border-b border-line last:border-0">
-                            <i className="w-2 h-2 rounded-[3px] shrink-0" style={{ background: def?.color }} />
+                            <i className="w-2 h-2 rounded-[0.1875rem] shrink-0" style={{ background: def?.color }} />
                             <span className="min-w-0 leading-tight">
                               <span className="block truncate">{def?.name ?? p.code}</span>
-                              <span className="block text-[12px] text-ink-3">{p.excluded ? `Исключён ${fmt(p.excluded)}` : `С ${fmt(p.enrolled)}`}</span>
+                              <span className="block text-[0.75rem] text-ink-3">{p.excluded ? `Исключён ${fmt(p.excluded)}` : `С ${fmt(p.enrolled)}`}</span>
                             </span>
                             <span className="ml-auto">{p.excluded ? <Pill label="Исключён" /> : <Pill label="В проекте" tone="ok" />}</span>
                           </li>
@@ -235,7 +235,7 @@ export function ClientDetailPage() {
                     return (
                       <tr key={e.id} className="hover:bg-sunken">
                         <td className="td tabular-nums">{fmt(e.date)}</td>
-                        <td className="td"><span className="inline-flex items-center gap-2"><i className="w-2 h-2 rounded-[3px]" style={{ background: EVENT_TYPES[e.type]?.c }} />{EVENT_TYPES[e.type]?.label}</span></td>
+                        <td className="td"><span className="inline-flex items-center gap-2"><i className="w-2 h-2 rounded-[0.1875rem]" style={{ background: EVENT_TYPES[e.type]?.c }} />{EVENT_TYPES[e.type]?.label}</span></td>
                         <td className="td">{e.topic}</td>
                         <td className="td">{institutions.find((i) => i.id === e.inst)?.name ?? 'Без учреждения'}</td>
                         <td className="td">{e.staff}</td>
@@ -306,10 +306,10 @@ export function ClientDetailPage() {
               )}
               {c.planned && followups[0] && (
                 <section className="section p-4 flex flex-wrap items-center gap-6">
-                  <div className="min-w-[220px] flex-1 max-w-[420px]"><Timeline from={followups[0].date} to={c.planned} today={DEMO_TODAY} /></div>
+                  <div className="min-w-[13.75rem] flex-1 max-w-[26.25rem]"><Timeline from={followups[0].date} to={c.planned} today={DEMO_TODAY} /></div>
                   <div className="leading-tight">
-                    <div className="text-[12px] text-ink-3">Следующий контакт</div>
-                    <div className={cn('mt-1 font-semibold text-[15px]', c.planned < DEMO_TODAY && 'text-bad')}>{fmt(c.planned)}</div>
+                    <div className="text-[0.75rem] text-ink-3">Следующий контакт</div>
+                    <div className={cn('mt-1 font-semibold text-[0.9375rem]', c.planned < DEMO_TODAY && 'text-bad')}>{fmt(c.planned)}</div>
                   </div>
                   {isSupportOpen && <Button variant="dark" className="ml-auto" onClick={() => openModal('followup', { cid: c.id })}>Отметить контакт</Button>}
                 </section>
@@ -341,7 +341,7 @@ export function ClientDetailPage() {
             <section className="section">
               <ol>
                 {history.map((x, i) => (
-                  <li key={i} className={cn('grid grid-cols-[132px_minmax(0,1fr)] max-sm:grid-cols-1 gap-x-4 gap-y-0.5 px-4 py-3 border-b border-line last:border-0', x.live && 'animate-fade-in')}>
+                  <li key={i} className={cn('grid grid-cols-[8.25rem_minmax(0,1fr)] max-sm:grid-cols-1 gap-x-4 gap-y-0.5 px-4 py-3 border-b border-line last:border-0', x.live && 'animate-fade-in')}>
                     <time className="text-ink-3 tabular-nums">{x.live ? fmtDateTime(x.at) : fmt(x.at)}</time>
                     <div className="flex flex-wrap items-center gap-x-2">
                       <span className="font-medium">{x.who}</span>
@@ -350,7 +350,7 @@ export function ClientDetailPage() {
                   </li>
                 ))}
               </ol>
-              <p className="flex items-center gap-1.5 px-4 py-3 border-t border-line text-[12px] text-ink-3">
+              <p className="flex items-center gap-1.5 px-4 py-3 border-t border-line text-[0.75rem] text-ink-3">
                 <Lock className="w-3.5 h-3.5" />
                 Журнал не редактируется. Полный журнал видит суперадминистратор.
               </p>

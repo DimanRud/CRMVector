@@ -44,8 +44,8 @@ export function EventsPage() {
           return (
             <div key={type}>
               <div className="flex items-center gap-2 mt-6 mb-2.5">
-                <i className="w-2.5 h-2.5 rounded-[3px]" style={{ background: def.c }} />
-                <h2 className="font-semibold text-[14px]">{def.label}</h2>
+                <i className="w-2.5 h-2.5 rounded-[0.1875rem]" style={{ background: def.c }} />
+                <h2 className="font-semibold text-[0.875rem]">{def.label}</h2>
                 <span className="pill h-5 px-1.5 rounded-md bg-canvas text-ink-2 tabular-nums">{items.length}</span>
               </div>
               <WrapTable>
@@ -68,7 +68,7 @@ export function EventsPage() {
                             <span className="inline-flex items-center gap-2">
                               <span className="inline-flex -space-x-1.5">
                                 {e.participants.slice(0, 4).map((p) => (
-                                  <i key={p.cid} className="grid place-items-center w-6 h-6 rounded-full ring-2 ring-surface bg-canvas not-italic font-mono text-[10px] font-semibold text-ink-2">
+                                  <i key={p.cid} className="grid place-items-center w-6 h-6 rounded-full ring-2 ring-surface bg-canvas not-italic font-mono text-[0.625rem] font-semibold text-ink-2">
                                     {clients.find((c) => c.id === p.cid)?.uik.slice(-2)}
                                   </i>
                                 ))}
@@ -204,7 +204,7 @@ export function FollowupsPage() {
       />
       <div className="px-6 max-sm:px-4 pt-4 pb-10 animate-rise">
         {list.length ? (
-          <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(268px,1fr))]">
+          <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(16.75rem,1fr))]">
             {list.map((c) => {
               const st = stateOf(c.planned);
               const last = followups.filter((f) => f.cid === c.id).sort((a, b) => b.date.localeCompare(a.date))[0];
@@ -215,14 +215,14 @@ export function FollowupsPage() {
                     <span className="text-ink-3">·</span>
                     {st === 'overdue' ? <span className="inline-flex items-center gap-1.5 text-bad font-medium"><TriangleAlert className="w-3.5 h-3.5" />Просрочен</span> : <span className="inline-flex items-center gap-1.5 text-info font-medium"><Clock className="w-3.5 h-3.5" />Ждёт контакта</span>}
                   </div>
-                  <p className="text-ink-2 min-h-[40px]">{last ? `${can('follow_up', 'result') && last.result ? last.result + '. ' : ''}${last.type}.` : 'Контактов ещё не было.'}</p>
+                  <p className="text-ink-2 min-h-[2.5rem]">{last ? `${can('follow_up', 'result') && last.result ? last.result + '. ' : ''}${last.type}.` : 'Контактов ещё не было.'}</p>
                   {last && c.planned && <Timeline from={last.date} to={c.planned} today={DEMO_TODAY} />}
                   <div className="mt-auto flex items-center gap-2">
                     <span className="text-ink-3">{last?.staff ?? '—'}</span>
                     <Button className="ml-auto h-8" onClick={() => openModal('followup', { cid: c.id })} disabled={!can('follow_up', 'result', 'write')}>Контакт</Button>
                     <Button variant="dark" className="rounded-full w-8 px-0" onClick={() => navigate({ to: `/clients/${c.id}/followups` as never })} aria-label={`Открыть ${c.uik}`}>→</Button>
                   </div>
-                  <span className={cn('absolute inset-x-0 bottom-0 h-[3px]', st === 'overdue' ? 'bg-bad' : 'bg-info')} />
+                  <span className={cn('absolute inset-x-0 bottom-0 h-[0.1875rem]', st === 'overdue' ? 'bg-bad' : 'bg-info')} />
                 </article>
               );
             })}

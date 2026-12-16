@@ -13,7 +13,7 @@ export function Modal({
   onSubmit,
   submitLabel = 'Сохранить',
   note = 'Изменения сохраняются в журнале',
-  width = 'sm:max-w-[640px]',
+  width = 'sm:max-w-[40rem]',
   hideFooter = false,
 }: {
   title: ReactNode;
@@ -60,7 +60,7 @@ export function Modal({
           <form className="flex flex-col min-h-0 overflow-hidden" onSubmit={handleSubmit}>
             <div className="shrink-0 flex items-start justify-between gap-4 px-6 max-sm:px-4 pt-5 pb-4 border-b border-line">
               <div>
-                <Dialog.Title className="text-[17px] leading-6 font-semibold tracking-[-0.01em]">{title}</Dialog.Title>
+                <Dialog.Title className="text-[1.0625rem] leading-6 font-semibold tracking-[-0.01em]">{title}</Dialog.Title>
                 {subtitle && <Dialog.Description className="mt-0.5 text-ink-3">{subtitle}</Dialog.Description>}
               </div>
               <Dialog.Close asChild>
@@ -72,14 +72,14 @@ export function Modal({
             <div className="px-6 max-sm:px-4 py-5 overflow-y-auto min-h-0 flex flex-col gap-4">{children}</div>
             {!hideFooter && (
               <div className="shrink-0 flex flex-wrap items-center gap-2 px-6 max-sm:px-4 py-3.5 border-t border-line bg-sunken sm:rounded-b-2xl">
-                <span className="mr-auto flex items-center gap-1.5 text-[12px] text-ink-3">
+                <span className="mr-auto flex items-center gap-1.5 text-[0.75rem] text-ink-3">
                   <Lock className="w-3.5 h-3.5" />
                   {note}
                 </span>
                 <Dialog.Close asChild>
                   <Button>Отмена</Button>
                 </Dialog.Close>
-                <Button type="submit" variant="dark" className="min-w-[140px]" disabled={busy}>
+                <Button type="submit" variant="dark" className="min-w-[8.75rem]" disabled={busy}>
                   {busy && <Loader2 className="w-4 h-4 animate-spin" />}
                   {busy ? 'Сохраняем…' : submitLabel}
                 </Button>

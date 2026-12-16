@@ -67,7 +67,7 @@ export function TasksPage() {
             <tbody>
               {list.map((t) => (
                 <tr key={t.id}>
-                  <td className="td"><b>{t.title}</b><div className="text-ink-3 text-[12px]">{TASK_TYPES.find(([k]) => k === t.type)?.[1] ?? t.type}</div></td>
+                  <td className="td"><b>{t.title}</b><div className="text-ink-3 text-[0.75rem]">{TASK_TYPES.find(([k]) => k === t.type)?.[1] ?? t.type}</div></td>
                   <td className="td">
                     {t.cid ? <Link to={`/clients/${t.cid}` as never} className="font-mono hover:text-accent-ink">{clients.find((c) => c.id === t.cid)?.uik}</Link> : '—'}
                     <div className="text-ink-3">{projects.find((p) => p.id === t.project)?.short}</div>
@@ -105,7 +105,7 @@ export function KitsPage() {
       <PageHead title="Наборы" actions={session?.ops.includes('outreach') ? <Button variant="dark" onClick={() => openModal('kit')}><Plus className="w-4 h-4" />Выдать набор</Button> : undefined} />
       <div className="px-6 max-sm:px-4 pt-4 pb-10 animate-rise">
         <p className="text-ink-3 mb-4">Фиксируем получателя и количество каждой выдачи. Остатки общие со складом.</p>
-        <GridMetrics items={(data?.catalog ?? []).map((k) => [k.name, <>{k.available} <span className="text-[12px] font-normal text-ink-3">доступно</span></>])} />
+        <GridMetrics items={(data?.catalog ?? []).map((k) => [k.name, <>{k.available} <span className="text-[0.75rem] font-normal text-ink-3">доступно</span></>])} />
         {data?.issues.length ? (
           <WrapTable>
             <thead><tr><th className="th">Дата</th><th className="th">Клиент</th><th className="th">Набор</th><th className="th">Количество</th><th className="th">Проект</th></tr></thead>
@@ -139,7 +139,7 @@ export function WorklogPage() {
       <div className="px-6 max-sm:px-4 pt-4 pb-10 animate-rise">
         <div className="section p-4 mb-5">
           <div className="text-ink-3">{rows.length} записей · фиксация по ставкам проекта</div>
-          <div className="text-[24px] font-semibold mt-2">{money(total)}</div>
+          <div className="text-[1.5rem] font-semibold mt-2">{money(total)}</div>
           <p className="text-ink-3 mt-2">Изменение ставки не пересчитывает уже зафиксированные записи.</p>
         </div>
         {rows.length ? (
@@ -176,7 +176,7 @@ export function SkillsPage() {
                 <div className="p-4">
                   <Pill label={labels[status]} tone={status === 'ready' ? 'ok' : 'gray'} />
                   <p className="mt-3 text-ink-2 whitespace-pre-wrap">{r?.note || 'Комментариев пока нет'}</p>
-                  {r && <p className="text-ink-3 text-[12px] mt-2">Обновлено {fmt(r.date)}</p>}
+                  {r && <p className="text-ink-3 text-[0.75rem] mt-2">Обновлено {fmt(r.date)}</p>}
                 </div>
               </Section>
             );

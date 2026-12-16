@@ -413,7 +413,7 @@ export function RoleDispatcher({ section }: { section: string }) {
   if (section === 'audit') {
     return (
       <RolePage title="Журнал действий" filter={false}>
-        <RoleTable headers={['Когда', 'Кто', 'Действие', 'Объект']} rows={audit.map((r) => [fmtDateTime(r.at), r.who, r.action, <span className="font-mono text-[11px]">{r.object}</span>])} />
+        <RoleTable headers={['Когда', 'Кто', 'Действие', 'Объект']} rows={audit.map((r) => [fmtDateTime(r.at), r.who, r.action, <span className="font-mono text-[0.6875rem]">{r.object}</span>])} />
       </RolePage>
     );
   }
@@ -475,7 +475,7 @@ export function RoleDispatcher({ section }: { section: string }) {
 }
 
 function downloadAct(who: string, rows: { date: string; title: string; amount: number }[], month: string) {
-  const body = `<!doctype html><meta charset="utf-8"><title>Черновик акта</title><style>body{font:16px sans-serif;max-width:900px;margin:40px auto;padding:20px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:10px;text-align:left}</style><h1>Черновик акта выполненных работ</h1><p>Демонстрационные данные. Не подписан. Реквизиты договора не заполнены.</p><p>Исполнитель: ${who}</p><p>Период: ${month}</p><table><tr><th>Дата</th><th>Работа</th><th>Стоимость</th></tr>${rows.map((r) => `<tr><td>${fmt(r.date)}</td><td>${r.title}</td><td>${money(r.amount)}</td></tr>`).join('')}</table><p>Итого: ${money(rows.reduce((n, r) => n + r.amount, 0))}</p>`;
+  const body = `<!doctype html><meta charset="utf-8"><title>Черновик акта</title><style>body{font:1rem sans-serif;max-width:56.25rem;margin:2.5rem auto;padding:1.25rem}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:0.625rem;text-align:left}</style><h1>Черновик акта выполненных работ</h1><p>Демонстрационные данные. Не подписан. Реквизиты договора не заполнены.</p><p>Исполнитель: ${who}</p><p>Период: ${month}</p><table><tr><th>Дата</th><th>Работа</th><th>Стоимость</th></tr>${rows.map((r) => `<tr><td>${fmt(r.date)}</td><td>${r.title}</td><td>${money(r.amount)}</td></tr>`).join('')}</table><p>Итого: ${money(rows.reduce((n, r) => n + r.amount, 0))}</p>`;
   const url = URL.createObjectURL(new Blob([body], { type: 'text/html' }));
   const a = document.createElement('a');
   a.href = url;
