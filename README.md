@@ -70,3 +70,10 @@ cd backend && ./mvnw spring-boot:run
 Бэкенд будет доступен на `:8080`, фронтенд в контейнере — на `:5173`. Проверка учётных данных выполняется через `POST /api/auth/login` по таблице `heshe` в PostgreSQL.
 
 Примечание: на текущей машине разработки отсутствуют Java, Maven, Docker и PostgreSQL, поэтому backend подготовлен в виде исходников, JPA-сущностей и миграций, но локально не компилировался и живая БД здесь не запускалась. Фронтенд проверен автотестами и в браузере через MSW.
+
+## Публикация на GitHub Pages
+
+- Адрес опубликованного приложения и страницы входа: **https://dimanrud.github.io/CRMVector/#/**
+- Workflow `.github/workflows/deploy-pages.yml` автоматически собирает фронтенд (`VITE_ENABLE_MSW=true`, `base=/CRMVector/`) и публикует `frontend/dist` при пуше в ветки `main` или `feature/warehouse` (а также вручную через **Actions → Deploy to GitHub Pages → Run workflow**).
+- **Первичная настройка на GitHub:** откройте репозиторий **Settings → Pages → Build and deployment → Source** и выберите **GitHub Actions**.
+- На GitHub Pages работает только фронтенд с демо-режимом MSW (без живого бэкенда и PostgreSQL). Локальная сборка с теми же параметрами: `VITE_ENABLE_MSW=true npm run build`.

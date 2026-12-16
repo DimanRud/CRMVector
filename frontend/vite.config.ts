@@ -2,7 +2,8 @@ import path from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  base: command === 'build' ? '/CRMVector/' : '/',
   plugins: [react()],
   resolve: {
     alias: {
@@ -23,4 +24,4 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 5173,
   },
-});
+}));
