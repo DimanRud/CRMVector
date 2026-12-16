@@ -47,9 +47,11 @@ export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTex
 
 export function Select({ className, children, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select className={cn('inp', className)} {...props}>
-      {children}
-    </select>
+    <div className={cn('select', className)}>
+      <select className="inp" {...props}>
+        {children}
+      </select>
+    </div>
   );
 }
 
@@ -77,9 +79,9 @@ export function Field({
         {optional && <span className="opt">необязательно</span>}
       </label>
       {children}
-      {help && !error && <p className="mt-1.5 text-[12px] text-ink-3">{help}</p>}
+      {help && !error && <p className="mt-1.5 text-[0.75rem] text-ink-3">{help}</p>}
       {error && (
-        <p className="mt-1.5 text-[12px] text-bad" role="alert">
+        <p className="mt-1.5 text-[0.75rem] text-bad" role="alert">
           {error}
         </p>
       )}
@@ -125,7 +127,7 @@ export function StatusPill({ status }: { status: ClientStatus }) {
 
 export function ProjectChip({ code, name, color }: { code: string; name: string; color: string }) {
   return (
-    <span data-project={code} className="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-md border border-line bg-surface text-[12px] text-ink-2 whitespace-nowrap">
+    <span data-project={code} className="inline-flex items-center gap-1.5 h-[1.375rem] px-2 rounded-md border border-line bg-surface text-[0.75rem] text-ink-2 whitespace-nowrap">
       <i className="w-1.5 h-1.5 rounded-full" style={{ background: color }} />
       {name}
     </span>
@@ -138,7 +140,7 @@ export function EmptyState({ title, text, cta }: { title: string; text: string; 
       <div className="grid place-items-center w-10 h-10 rounded-full bg-canvas text-ink-3 mb-1">
         <Search className="w-4 h-4" />
       </div>
-      <b className="text-[14px] font-semibold">{title}</b>
+      <b className="text-[0.875rem] font-semibold">{title}</b>
       <p className="text-ink-3 max-w-[44ch]">{text}</p>
       {cta && <div className="mt-3 flex gap-2 justify-center">{cta}</div>}
     </div>
@@ -148,7 +150,7 @@ export function EmptyState({ title, text, cta }: { title: string; text: string; 
 export function PageHead({ title, count, actions }: { title: ReactNode; count?: number; actions?: ReactNode }) {
   return (
     <div className="flex items-center gap-3 min-h-16 px-6 max-sm:px-4 py-3 border-b border-line">
-      <h1 className="text-[22px] font-semibold tracking-[-0.02em] leading-none min-w-0 truncate">
+      <h1 className="text-[1.375rem] font-semibold tracking-[-0.02em] leading-none min-w-0 truncate">
         {title}
         {count != null && <span className="text-ink-3/60 tabular-nums"> {count}</span>}
       </h1>
@@ -166,7 +168,7 @@ export function Timeline({ from, to, today }: { from: string; to: string; today:
   const over = now > end;
   return (
     <div>
-      <div className="flex justify-between text-[12px] text-ink-3 tabular-nums">
+      <div className="flex justify-between text-[0.75rem] text-ink-3 tabular-nums">
         <span>{fmtShort(from)}</span>
         <span className={over ? 'text-bad font-medium' : ''}>
           {over ? 'План ' : ''}
@@ -176,7 +178,7 @@ export function Timeline({ from, to, today }: { from: string; to: string; today:
       <div className="relative mt-2 h-3">
         <div className="absolute inset-x-1.5 top-1/2 h-px bg-line-strong" />
         <div
-          className={cn('absolute left-1.5 right-1.5 top-[5px] h-[2px] origin-left rounded-full animate-grow', over ? 'bg-bad' : 'bg-ink')}
+          className={cn('absolute left-1.5 right-1.5 top-[0.3125rem] h-[0.125rem] origin-left rounded-full animate-grow', over ? 'bg-bad' : 'bg-ink')}
           style={{ transform: `scaleX(${p})` }}
         />
         <i className="absolute left-0 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full border-2 border-ink bg-surface" />
@@ -213,8 +215,8 @@ export function GridMetrics({ items }: { items: [string, ReactNode][] }) {
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-px border border-line rounded-xl overflow-hidden bg-line mb-5">
       {items.map(([label, value]) => (
         <div key={label} className="bg-surface p-4">
-          <div className="text-ink-3 text-[12px]">{label}</div>
-          <div className="text-[22px] font-semibold mt-2 tabular-nums">{value}</div>
+          <div className="text-ink-3 text-[0.75rem]">{label}</div>
+          <div className="text-[1.375rem] font-semibold mt-2 tabular-nums">{value}</div>
         </div>
       ))}
     </div>

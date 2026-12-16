@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import { DEMO_TODAY, fmt, money } from '@/lib/utils';
+import { fmt, money } from '@/lib/utils';
+import { useCurrentDate } from '@/lib/use-current-date';
 import { EmptyState, PageHead, Select, WrapTable } from '@/components/ui';
 import type { ProjectSummary, WorkRecord } from '@/types/domain';
 import { FIELD_DEFINITIONS } from '@/mocks/seed';
@@ -51,6 +52,7 @@ export function RolePage({
   filter?: boolean;
 }) {
   const { data: projects = [] } = useQuery({ queryKey: ['projects'], queryFn: api.projects });
+  const todayIso = useCurrentDate();
   return (
     <div>
       <PageHead title={title} actions={actions} />
@@ -64,7 +66,7 @@ export function RolePage({
                 {projects.map((p) => <option key={p.id} value={p.id}>{p.short}</option>)}
               </Select>
             </label>
-            <p className="text-ink-3 pb-2">Демо-дата {fmt(DEMO_TODAY)}</p>
+            <p className="text-ink-3 pb-2">Дата: {fmt(todayIso)}</p>
           </div>
         )}
         {children}

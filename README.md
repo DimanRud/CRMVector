@@ -9,6 +9,7 @@
 - `docker-compose.yml` — PostgreSQL 17, Keycloak 26, backend и frontend (Nginx).
 - `TECH_STACK.md` — описание стека, бизнес-правил, REST API и этапов разработки.
 - `DEVELOPMENT_LOG.md` — журнал проделанной работы, архитектурные решения, решённые проблемы и результаты проверок.
+- `GIT_GUIDE.md` — правила работы с Git, публикация на GitHub и инструкция по веткам и Pull Request для сотрудников.
 
 ## Быстрый запуск фронтенда
 

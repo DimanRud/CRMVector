@@ -145,14 +145,14 @@ export function ClientsPage() {
               onCheckedChange={(v) => setParams({ stats: v ? 'on' : 'off' })}
               className="relative h-5 w-9 rounded-full bg-line-strong transition-colors data-[state=checked]:bg-accent"
             >
-              <Switch.Thumb className="block h-4 w-4 translate-x-0.5 rounded-full bg-surface shadow-xs transition-transform data-[state=checked]:translate-x-[18px]" />
+              <Switch.Thumb className="block h-4 w-4 translate-x-0.5 rounded-full bg-surface shadow-xs transition-transform data-[state=checked]:translate-x-[1.125rem]" />
             </Switch.Root>
           </span>
           {session?.ops.includes('outreach') && (
             <Button variant="dark" onClick={() => openModal('client')}>
               <Plus className="w-4 h-4" />
               Новый клиент
-              <kbd className="kbd h-[18px] bg-transparent border-surface/25 text-surface/70 ml-0.5 max-sm:hidden">N</kbd>
+              <kbd className="kbd h-[1.125rem] bg-transparent border-surface/25 text-surface/70 ml-0.5 max-sm:hidden">N</kbd>
             </Button>
           )}
         </div>
@@ -167,9 +167,9 @@ export function ClientsPage() {
             ['Просрочено контактов', data ? rows.filter((c) => c.status === 'overdue').length : 0, 'см. Сопровождение'],
           ].map(([label, value, sub]) => (
             <div key={String(label)} className="bg-surface px-4 py-3.5">
-              <div className="text-ink-3 text-[12px] font-medium">{label}</div>
-              <div className="mt-1.5 text-[22px] leading-7 font-semibold tracking-[-0.02em] tabular-nums">{value}</div>
-              <div className="mt-1 text-[12px] text-ink-3">{sub}</div>
+              <div className="text-ink-3 text-[0.75rem] font-medium">{label}</div>
+              <div className="mt-1.5 text-[1.375rem] leading-7 font-semibold tracking-[-0.02em] tabular-nums">{value}</div>
+              <div className="mt-1 text-[0.75rem] text-ink-3">{sub}</div>
             </div>
           ))}
         </div>
@@ -224,7 +224,7 @@ export function ClientsPage() {
                           <input type="checkbox" className="cb" aria-label={`Выбрать ${c.uik}`} checked={sel} onChange={() => toggleClient(c.id)} />
                         </td>
                         <td className="td">
-                          <Link to={`/clients/${c.id}` as never} className={cn('font-mono text-[12.5px] font-semibold hover:text-accent-ink', !ex && 'text-ink')} onClick={(e) => e.stopPropagation()}>
+                          <Link to={`/clients/${c.id}` as never} className={cn('font-mono text-[0.78125rem] font-semibold hover:text-accent-ink', !ex && 'text-ink')} onClick={(e) => e.stopPropagation()}>
                             {c.uik}
                           </Link>
                         </td>
@@ -248,7 +248,7 @@ export function ClientsPage() {
                 </tbody>
               </WrapTable>
             ) : (
-              <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(258px,1fr))]">
+              <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(16.125rem,1fr))]">
                 {rows.map((c) => {
                   const inst = institutions.find((i) => i.id === c.inst);
                   const bar = c.status === 'active' ? 'bg-ok' : c.status === 'overdue' ? 'bg-bad' : 'bg-line-strong';
@@ -268,17 +268,17 @@ export function ClientsPage() {
                       {c.planned ? (
                         <Timeline from={c.last} to={c.planned} today={DEMO_TODAY} />
                       ) : (
-                        <p className="text-[12px] text-ink-3 h-[29px] flex items-end">{c.projects.some((p) => p.code === 'support') ? 'Контакт не запланирован' : 'Не в сопровождении'}</p>
+                        <p className="text-[0.75rem] text-ink-3 h-[1.8125rem] flex items-end">{c.projects.some((p) => p.code === 'support') ? 'Контакт не запланирован' : 'Не в сопровождении'}</p>
                       )}
                       <div className="mt-auto flex items-center gap-2.5">
-                        <span className="grid place-items-center w-8 h-8 rounded-full bg-canvas text-[10px] font-semibold text-ink-2">{inst ? INST_TYPE[inst.type]?.slice(0, 3) : '·'}</span>
+                        <span className="grid place-items-center w-8 h-8 rounded-full bg-canvas text-[0.625rem] font-semibold text-ink-2">{inst ? INST_TYPE[inst.type]?.slice(0, 3) : '·'}</span>
                         <span className="min-w-0 leading-tight">
                           <span className="block truncate font-medium">{inst?.name ?? 'Без учреждения'}</span>
-                          <span className="block text-[12px] text-ink-3">Контакт {fmt(c.last)}</span>
+                          <span className="block text-[0.75rem] text-ink-3">Контакт {fmt(c.last)}</span>
                         </span>
                         <span className="ml-auto grid place-items-center w-8 h-8 rounded-full bg-ink text-surface">→</span>
                       </div>
-                      <span className={cn('absolute inset-x-0 bottom-0 h-[3px]', bar)} />
+                      <span className={cn('absolute inset-x-0 bottom-0 h-[0.1875rem]', bar)} />
                     </Link>
                   );
                 })}
@@ -288,7 +288,7 @@ export function ClientsPage() {
             <div className="flex flex-wrap items-center justify-between gap-3 pt-3 text-ink-3">
               <label className="flex items-center gap-2">
                 Строк на странице
-                <Select className="h-8 w-[64px] px-2" value={per} onChange={(e) => setParams({ per: Number(e.target.value) })}>
+                <Select className="h-8 w-[4.5rem]" value={per} onChange={(e) => setParams({ per: Number(e.target.value) })}>
                   {[10, 20, 50].map((n) => (
                     <option key={n} value={n}>
                       {n}

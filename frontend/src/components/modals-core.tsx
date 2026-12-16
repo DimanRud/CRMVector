@@ -180,7 +180,7 @@ function ClientModal() {
         <Field id="uik" label="УИК" error={errors.uik?.message} help="Имя клиента не вводится. Проверка УИК выполняется по всей базе.">
           <div className="relative">
             <Input id="uik" className="font-mono pr-24" autoFocus autoComplete="off" spellCheck={false} {...register('uik')} />
-            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-medium">
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[0.75rem] font-medium">
               {uikStatus === 'free' && (
                 <span className="inline-flex items-center gap-1 text-ok">
                   <Check className="w-3.5 h-3.5" />
@@ -218,7 +218,7 @@ function ClientModal() {
                   }
                 />
                 <span className="inline-flex items-center gap-2 h-8 px-3 rounded-lg border border-line-strong bg-surface font-medium text-ink-2 cursor-pointer select-none transition peer-checked:border-ink peer-checked:bg-sunken peer-checked:text-ink peer-focus-visible:ring-2 peer-focus-visible:ring-accent">
-                  <i className="w-2 h-2 rounded-[3px]" style={{ background: p.color }} />
+                  <i className="w-2 h-2 rounded-[0.1875rem]" style={{ background: p.color }} />
                   {p.name}
                 </span>
               </label>
@@ -370,7 +370,7 @@ function EventModal({ ctx }: { ctx: { cid?: string; id?: string } }) {
       <div className="fld">
         <div className="flex items-center justify-between mb-1.5">
           <span className="lbl mb-0">Участники</span>
-          <span className="text-[12px] text-ink-3">{parts.length > 0 && `${parts.length} чел.`}</span>
+          <span className="text-[0.75rem] text-ink-3">{parts.length > 0 && `${parts.length} чел.`}</span>
         </div>
         <div className="flex gap-2">
           <Input className="font-mono" list="uiks" placeholder="УИК участника" value={uikInput} onChange={(e) => setUikInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addParticipant())} />
@@ -405,7 +405,7 @@ function EventModal({ ctx }: { ctx: { cid?: string; id?: string } }) {
             );
           })}
         </ul>
-        {error && <p className="mt-1.5 text-[12px] text-bad">{error}</p>}
+        {error && <p className="mt-1.5 text-[0.75rem] text-bad">{error}</p>}
       </div>
       <Field id="ecomment" label="Комментарий" optional>
         <Textarea id="ecomment" rows={2} value={comment} onChange={(e) => setComment(e.target.value)} />
@@ -439,7 +439,7 @@ function TestModal({ ctx }: { ctx: { cid?: string } }) {
     <Modal
       title="Внести тест"
       subtitle="Обязательно: кто провёл, дата, УИК, результат и комментарий."
-      width="sm:max-w-[560px]"
+      width="sm:max-w-[35rem]"
       submitLabel="Сохранить тест"
       note="Результат будет скрыт в карточке"
       onSubmit={async () => {
@@ -542,7 +542,7 @@ function FollowupModal({ ctx }: { ctx: { cid?: string } }) {
     <Modal
       title={`Контакт: ${data?.client.uik ?? ''}`}
       subtitle="Запись в листе сопровождения."
-      width="sm:max-w-[560px]"
+      width="sm:max-w-[35rem]"
       submitLabel="Сохранить контакт"
       onSubmit={async () => {
         if (!consent) throw new Error('Отметьте согласие или не сохраняйте контакт.');
@@ -583,7 +583,7 @@ function FollowupModal({ ctx }: { ctx: { cid?: string } }) {
         <input type="checkbox" className="cb mt-0.5" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
         <span>
           <span className="block font-medium">Согласие на сопровождение получено</span>
-          <span className="block text-[12px] text-ink-3">Без согласия запись сохранить нельзя.</span>
+          <span className="block text-[0.75rem] text-ink-3">Без согласия запись сохранить нельзя.</span>
         </span>
       </label>
       <Field id="fcomment" label="Комментарий" optional>
@@ -863,7 +863,7 @@ function GrantsModal() {
   ].filter((r) => r.level === 'read' || r.level === 'write');
 
   return (
-    <Modal title="Мой доступ к полям" subtitle={`${session.role.name} · поля без доступа не перечислены`} width="sm:max-w-[520px]" hideFooter>
+    <Modal title="Мой доступ к полям" subtitle={`${session.role.name} · поля без доступа не перечислены`} width="sm:max-w-[32.5rem]" hideFooter>
       <WrapTable>
         <thead>
           <tr>
@@ -930,7 +930,7 @@ function ExportModal({ ctx }: { ctx: { format?: 'json' | 'csv' | 'xml' } }) {
       ) : (
         <>
           <Field id="exportPreview" label="Содержимое файла">
-            <Textarea id="exportPreview" className="font-mono text-[11px]" rows={12} readOnly value={data?.content ?? ''} />
+            <Textarea id="exportPreview" className="font-mono text-[0.6875rem]" rows={12} readOnly value={data?.content ?? ''} />
           </Field>
           <div className="flex justify-end">
             <a className="btn btn-dark" href={url} download={`CRM-report.${format}`}>

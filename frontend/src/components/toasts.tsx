@@ -7,7 +7,7 @@ export function Toasts() {
   return (
     <div className="fixed top-4 right-4 z-[70] flex flex-col gap-2 pointer-events-none max-sm:left-4" aria-live="polite">
       {toasts.map((t) => (
-        <div key={t.id} className="pointer-events-auto w-[340px] max-sm:w-full rounded-xl border border-line bg-surface shadow-pop p-3 flex items-start gap-3 animate-toast">
+        <div key={t.id} className="pointer-events-auto w-[21.25rem] max-sm:w-full rounded-xl border border-line bg-surface shadow-pop p-3 flex items-start gap-3 animate-toast">
           <span className={cn('grid place-items-center w-8 h-8 rounded-full shrink-0 text-surface', t.tone === 'ok' || !t.tone ? 'bg-ok' : 'bg-ink')}>
             {t.tone === 'bad' ? <Lock className="w-4 h-4" /> : t.tone === 'info' ? <Info className="w-4 h-4" /> : <Check className="w-4 h-4" />}
           </span>

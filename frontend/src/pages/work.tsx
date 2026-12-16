@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { ChevronRight } from 'lucide-react';
 import { api } from '@/lib/api';
 import { DEMO_TODAY, fmt } from '@/lib/utils';
+import { useCurrentDate } from '@/lib/use-current-date';
 import { useSession } from '@/stores/session';
 import { useUi } from '@/stores/ui';
 import { Button, EmptyState, PageHead, Section } from '@/components/ui';
@@ -42,6 +43,7 @@ export function WorkPage() {
   const { data: tasks = [] } = useQuery({ queryKey: ['tasks'], queryFn: api.tasks });
   const { data: corrections = [] } = useQuery({ queryKey: ['corrections'], queryFn: api.corrections });
   const { data: kits } = useQuery({ queryKey: ['kits'], queryFn: api.kits });
+  const todayIso = useCurrentDate();
 
   if (isLoading || !data) return <div className="p-6 text-ink-3">Загружаем показатели…</div>;
 
@@ -59,7 +61,7 @@ export function WorkPage() {
       <PageHead title="Моя работа" />
       <div className="px-6 max-sm:px-4 pt-4 pb-10 animate-rise">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <p className="text-ink-3">По назначенным проектам · демо-дата {fmt(DEMO_TODAY)}</p>
+          <p className="text-ink-3">По назначенным проектам · {fmt(todayIso)}</p>
           <div className="flex flex-wrap gap-2" aria-label="Быстрые действия">
             <QuickActions />
             <Link to="/followups" className="btn">
@@ -71,8 +73,8 @@ export function WorkPage() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-px rounded-xl border border-line bg-line overflow-hidden mb-5">
           {metrics.map(([label, value, href]) => (
             <Link key={label} to={href as never} className="bg-surface px-4 py-3.5 hover:bg-sunken transition-colors">
-              <div className="text-ink-3 text-[12px] font-medium">{label}</div>
-              <div className="mt-1.5 text-[22px] leading-7 font-semibold tabular-nums">{value}</div>
+              <div className="text-ink-3 text-[0.75rem] font-medium">{label}</div>
+              <div className="mt-1.5 text-[1.375rem] leading-7 font-semibold tabular-nums">{value}</div>
             </Link>
           ))}
         </div>
@@ -109,19 +111,19 @@ export function WorkPage() {
         <div className="grid md:grid-cols-3 gap-4 mt-5">
           <Section title="Мои задачи" right={<Link className="btn btn-ghost h-7 px-2" to="/tasks">Все</Link>}>
             <div className="p-4">
-              <b className="text-[22px]">{openTasks.length}</b>
+              <b className="text-[1.375rem]">{openTasks.length}</b>
               <p className="text-ink-3 mt-1">{openTasks.filter((t) => t.due < DEMO_TODAY).length} просрочено</p>
             </div>
           </Section>
           <Section title="Запросы исправлений" right={<Link className="btn btn-ghost h-7 px-2" to="/corrections">Открыть</Link>}>
             <div className="p-4">
-              <b className="text-[22px]">{pendingCorrections.length}</b>
+              <b className="text-[1.375rem]">{pendingCorrections.length}</b>
               <p className="text-ink-3 mt-1">ожидают руководителя</p>
             </div>
           </Section>
           <Section title="Выдача наборов" right={<Link className="btn btn-ghost h-7 px-2" to="/kits">Открыть</Link>}>
             <div className="p-4">
-              <b className="text-[22px]">{kits?.issues.reduce((n, k) => n + k.quantity, 0) ?? 0}</b>
+              <b className="text-[1.375rem]">{kits?.issues.reduce((n, k) => n + k.quantity, 0) ?? 0}</b>
               <p className="text-ink-3 mt-1">наборов выдано мной</p>
             </div>
           </Section>
