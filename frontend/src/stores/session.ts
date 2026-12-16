@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { GrantForm, SessionInfo } from '@/types/domain';
-import { api, getAuthToken, setAuthToken } from '@/lib/api';
+import { api, ApiError, getAuthToken, setAuthToken } from '@/lib/api';
 
 interface SessionState {
   session: SessionInfo | null;
@@ -19,13 +19,21 @@ export const useSession = create<SessionState>((set, get) => ({
       set({ session: null, loading: false });
       return;
     }
+    if (get().session) {
+      set({ loading: false });
+      return;
+    }
     set({ loading: true });
     try {
       const session = await api.session();
       set({ session, loading: false });
-    } catch {
-      setAuthToken(null);
-      set({ session: null, loading: false });
+    } catch (e) {
+      if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
+        setAuthToken(null);
+        set({ session: null, loading: false });
+      } else {
+        set({ loading: false });
+      }
     }
   },
   login: async (login, password) => {

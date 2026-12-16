@@ -4,6 +4,7 @@ import { ROLE_CREDENTIALS } from '@/mocks/credentials';
 
 describe('REST API via MSW', () => {
   afterEach(() => {
+    window.localStorage.clear();
     setAuthToken(null);
   });
 

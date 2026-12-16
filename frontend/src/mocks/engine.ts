@@ -59,6 +59,7 @@ export class DomainError extends Error {
 const MANAGER_BASES: RoleBase[] = ['coord', 'pm', 'director', 'admin'];
 const CLINICAL_BASES: RoleBase[] = ['outreach', 'coord', 'pm', 'psych', 'admin'];
 const STORAGE_KEY = 'crm-nko-react-v1';
+const AUTH_STORAGE_KEY = 'crm-nko-mock-auth';
 
 export class CrmEngine {
   state: CrmState;
@@ -91,6 +92,20 @@ export class CrmEngine {
       this.state.users.find((u) => u.role === 'outreach' && u.active) ??
       this.state.users[0]!;
     this.userId = initialUser.id;
+    try {
+      const rawAuth = storage?.getItem(AUTH_STORAGE_KEY);
+      if (rawAuth) {
+        const parsedAuth = JSON.parse(rawAuth) as { token?: string; userId?: string };
+        const authUser = parsedAuth.userId ? this.state.users.find((u) => u.id === parsedAuth.userId && u.active) : undefined;
+        if (parsedAuth.token && authUser) {
+          this.authToken = parsedAuth.token;
+          this.authUserId = authUser.id;
+          this.userId = authUser.id;
+        }
+      }
+    } catch {
+      storage?.removeItem?.(AUTH_STORAGE_KEY);
+    }
   }
 
   private assert(cond: unknown, message: string, status = 400): asserts cond {
@@ -131,12 +146,14 @@ export class CrmEngine {
     this.userId = user.id;
     this.authUserId = user.id;
     this.authToken = this.uid('tok');
+    this.storage?.setItem(AUTH_STORAGE_KEY, JSON.stringify({ token: this.authToken, userId: user.id }));
     return { token: this.authToken, role: cred.role };
   }
 
   logout() {
     this.authUserId = null;
     this.authToken = null;
+    this.storage?.removeItem?.(AUTH_STORAGE_KEY);
   }
 
   requireAuth(token?: string | null) {

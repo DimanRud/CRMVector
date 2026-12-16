@@ -1,9 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { setAuthToken } from '@/lib/api';
+import { getAuthToken, setAuthToken } from '@/lib/api';
+import { CrmEngine } from '@/mocks/engine';
+import { createHandlers } from '@/mocks/handlers';
+import { server } from '@/mocks/server';
 import { createAppRouter } from '@/router';
 import { useSession } from '@/stores/session';
 import { useUi } from '@/stores/ui';
@@ -21,6 +24,7 @@ function renderApp(initialPath = '/') {
 
 describe('CRM auth and role routing', () => {
   beforeEach(() => {
+    window.localStorage.clear();
     setAuthToken(null);
     useUi.setState({ modal: null, selectedClients: new Set(), revealedTests: new Map(), toasts: [] });
     useSession.setState({ session: null, loading: false });
@@ -85,5 +89,30 @@ describe('CRM auth and role routing', () => {
 
     await act(() => router.navigate({ to: '/admin' as never }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/outreach'));
+  });
+
+  it('keeps the session after a full page reload until logout', async () => {
+    const user = userEvent.setup();
+    renderApp('/');
+
+    await user.type(await screen.findByLabelText('Логин'), 'psyadmin');
+    await user.type(screen.getByLabelText('Пароль'), 'psyadmin');
+    await user.click(screen.getByRole('button', { name: 'Войти' }));
+    expect(await screen.findByRole('heading', { name: 'Работа психолога' })).toBeInTheDocument();
+
+    const reloadedEngine = new CrmEngine(window.localStorage);
+    server.use(...createHandlers(reloadedEngine));
+    cleanup();
+    useSession.setState({ session: null, loading: Boolean(getAuthToken()) });
+
+    const reloadedRouter = renderApp('/psych/consultations');
+    expect(await screen.findByRole('heading', { name: 'Консультации' })).toBeInTheDocument();
+    expect(reloadedRouter.state.location.pathname).toBe('/psych/consultations');
+    expect(getAuthToken()).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Выйти' }));
+    expect(await screen.findByRole('heading', { name: 'Вход в систему' })).toBeInTheDocument();
+    expect(getAuthToken()).toBeNull();
+    expect(window.localStorage.getItem('crm-nko-mock-auth')).toBeNull();
   });
 });

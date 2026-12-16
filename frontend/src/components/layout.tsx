@@ -57,7 +57,7 @@ const PAGE_ICONS: Record<string, typeof Users> = {
 };
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { session, loading, load, logout } = useSession();
+  const { session, loading, logout } = useSession();
   const { sidebarOpen, setSidebarOpen, openModal, selectedClients, clearSelectedClients, toast } = useUi();
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -71,10 +71,6 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const { data: dashboard } = useQuery({ queryKey: ['dashboard'], queryFn: api.dashboard, enabled: !!session });
   const { data: projects = [] } = useQuery({ queryKey: ['projects'], queryFn: api.projects, enabled: !!session });
-
-  useEffect(() => {
-    load().catch((e) => toast({ title: 'Ошибка загрузки сессии', sub: (e as Error).message, tone: 'bad' }));
-  }, [load, toast]);
 
   const parts = location.pathname.split('/').filter(Boolean);
   const activeSection = parts[1] ?? (session?.role.base === 'outreach' ? 'work' : 'role-home');
