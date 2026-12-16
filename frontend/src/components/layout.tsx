@@ -17,6 +17,7 @@ import {
   HelpCircle,
   KeyRound,
   Lock,
+  LogOut,
   Activity,
   Menu,
   Pencil,
@@ -28,11 +29,12 @@ import {
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { fmt, initials } from '@/lib/utils';
+import { roleHome, useRolePath } from '@/lib/role-path';
 import { useCurrentDate } from '@/lib/use-current-date';
 import { useSession } from '@/stores/session';
 import { useUi } from '@/stores/ui';
 import { ROLE_LABELS } from '@/mocks/seed';
-import { Button, Select } from './ui';
+import { Button } from './ui';
 
 const PAGE_ICONS: Record<string, typeof Users> = {
   work: Calendar,
@@ -55,7 +57,7 @@ const PAGE_ICONS: Record<string, typeof Users> = {
 };
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { session, loading, load, switchRole } = useSession();
+  const { session, loading, load, logout } = useSession();
   const { sidebarOpen, setSidebarOpen, openModal, selectedClients, clearSelectedClients, toast } = useUi();
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -65,6 +67,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const searchRef = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState('');
   const todayIso = useCurrentDate();
+  const rp = useRolePath();
 
   const { data: dashboard } = useQuery({ queryKey: ['dashboard'], queryFn: api.dashboard, enabled: !!session });
   const { data: projects = [] } = useQuery({ queryKey: ['projects'], queryFn: api.projects, enabled: !!session });
@@ -73,7 +76,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     load().catch((e) => toast({ title: 'Ошибка загрузки сессии', sub: (e as Error).message, tone: 'bad' }));
   }, [load, toast]);
 
-  const activeSection = location.pathname.split('/').filter(Boolean)[0] ?? 'work';
+  const parts = location.pathname.split('/').filter(Boolean);
+  const activeSection = parts[1] ?? (session?.role.base === 'outreach' ? 'work' : 'role-home');
 
   useEffect(() => {
     setSidebarOpen(false);
@@ -82,9 +86,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!session) return;
-    const section = location.pathname.split('/').filter(Boolean)[0] ?? 'work';
-    if (!session.pages.includes(section)) {
-      navigate({ to: (session.role.base === 'outreach' ? '/work' : '/role-home') as never, replace: true });
+    const section = parts[1];
+    if (parts[0] !== session.role.base || (section && !session.pages.includes(section))) {
+      navigate({ to: roleHome(session.role.base) as never, replace: true });
     }
   }, [session, location.pathname, navigate]);
 
@@ -121,15 +125,21 @@ export function AppShell({ children }: { children: ReactNode }) {
     );
   }
 
-  const isOutreachHome = session.role.base === 'outreach';
-  const homePath = isOutreachHome ? '/work' : '/role-home';
+  const homePath = roleHome(session.role.base);
   const unread = dashboard?.overdue.length ?? 0;
 
   const onSearchSubmit = () => {
     const q = search.trim();
     if (!q) return;
-    navigate({ to: '/clients', search: { q } as never });
+    navigate({ to: rp('/clients') as never, search: { q } as never });
     setSearch('');
+  };
+
+  const onLogout = async () => {
+    await logout();
+    qc.clear();
+    useUi.setState({ modal: null, selectedClients: new Set(), revealedTests: new Map() });
+    navigate({ to: '/' as never, replace: true });
   };
 
   const pages = session.pages;
@@ -183,9 +193,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="px-2.5 pb-1.5 text-[0.6875rem] font-medium uppercase tracking-[0.06em] text-ink-3">{session.role.name}</div>
             {pages.map((page) => {
               const Icon = PAGE_ICONS[page] ?? Table2;
+              const isHome = page === 'role-home' || (page === 'work' && session.role.base === 'outreach');
               const active = activeSection === page;
               return (
-                <Link key={page} to={`/${page}` as never} className="nav-item" aria-current={active ? 'page' : undefined}>
+                <Link key={page} to={(isHome ? homePath : rp(`/${page}`)) as never} className="nav-item" aria-current={active ? 'page' : undefined}>
                   <Icon className="w-4 h-4 shrink-0" />
                   <span className="truncate">{ROLE_LABELS[page] ?? page}</span>
                   {page === 'clients' && dashboard && <span className="ml-auto text-[0.75rem] text-ink-3 tabular-nums">{dashboard.metrics.clients}</span>}
@@ -214,7 +225,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         onClick={() => {
                           const next = on ? '' : p.id;
                           setProjectFilter(next);
-                          navigate({ to: '/clients', search: (next ? { project: next } : {}) as never });
+                          navigate({ to: rp('/clients') as never, search: (next ? { project: next } : {}) as never });
                         }}
                       >
                         <i className="w-2 h-2 rounded-[0.1875rem] shrink-0" style={{ background: p.color }} />
@@ -296,7 +307,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       <p className="px-2.5 py-2 text-ink-3">Просроченных контактов нет.</p>
                     ) : (
                       dashboard?.overdue.slice(0, 3).map((c) => (
-                        <Link key={c.id} to={`/clients/${c.id}/followups` as never} className="menu-item h-auto py-2 items-start">
+                        <Link key={c.id} to={rp(`/clients/${c.id}/followups`) as never} className="menu-item h-auto py-2 items-start">
                           <AlertTriangle className="w-4 h-4 mt-0.5 text-bad" />
                           <span className="leading-tight">
                             <span className="block text-ink">
@@ -318,28 +329,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                   </Popover.Content>
                 </Popover.Portal>
               </Popover.Root>
-              <label className="sr-only" htmlFor="demoRole">
-                Демо-роль
-              </label>
-              <Select
-                id="demoRole"
-                className="h-8 w-[11.875rem] max-sm:w-[8rem]"
-                title="Переключить роль в прототипе"
-                value={session.user.role}
-                onChange={async (e) => {
-                  await switchRole(e.target.value);
-                  qc.clear();
-                  navigate({ to: (e.target.value === 'outreach' ? '/work' : '/role-home') as never });
-                }}
-              >
-                {session.users
-                  .filter((u, idx, arr) => arr.findIndex((x) => x.role === u.role) === idx)
-                  .map((u) => (
-                    <option key={u.role} value={u.role}>
-                      {u.role === session.user.role ? session.role.name : u.role === 'outreach' ? 'Аутрич-сотрудник' : u.role === 'coord' ? 'Координатор' : u.role === 'pm' ? 'Руководитель проекта' : u.role === 'psych' ? 'Психолог' : u.role === 'warehouse' ? 'Склад' : u.role === 'director' ? 'Директор' : u.role === 'admin' ? 'Суперадминистратор' : 'Фандрайзер'}
-                    </option>
-                  ))}
-              </Select>
+              <span className="hidden sm:inline-flex items-center h-8 px-2.5 rounded-lg bg-canvas text-ink-2 text-[0.75rem] font-medium">
+                {session.role.name}
+              </span>
+              <Button variant="ghost" className="h-8" onClick={onLogout} aria-label="Выйти">
+                <LogOut className="w-4 h-4" />
+                <span className="max-sm:hidden">Выйти</span>
+              </Button>
             </div>
           </header>
           <main className="flex-1 min-w-0">{children}</main>
@@ -441,13 +437,14 @@ export function QuickActions({ cid }: { cid?: string }) {
 }
 
 export function Breadcrumbs({ clientId, uik }: { clientId: string; uik: string }) {
+  const rp = useRolePath();
   return (
     <div className="flex items-center gap-2 min-h-16 px-6 max-sm:px-4 border-b border-line">
-      <Link to="/clients" className="btn btn-icon btn-ghost -ml-2" aria-label="Назад к списку">
+      <Link to={rp('/clients') as never} className="btn btn-icon btn-ghost -ml-2" aria-label="Назад к списку">
         ←
       </Link>
       <nav className="flex items-center gap-1.5 min-w-0" aria-label="Путь">
-        <Link to="/clients" className="text-ink-3 hover:text-ink">
+        <Link to={rp('/clients') as never} className="text-ink-3 hover:text-ink">
           Клиенты
         </Link>
         <ChevronRight className="w-3.5 h-3.5 text-ink-3" />

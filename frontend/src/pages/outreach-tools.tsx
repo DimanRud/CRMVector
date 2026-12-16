@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
 import { api } from '@/lib/api';
 import { cn, DEMO_TODAY, fmt, money } from '@/lib/utils';
+import { useRolePath } from '@/lib/role-path';
 import { useSession } from '@/stores/session';
 import { useUi } from '@/stores/ui';
 import { SKILLS, TASK_TYPES } from '@/mocks/seed';
@@ -20,6 +21,7 @@ export function TasksPage() {
   const { data: projects = [] } = useQuery({ queryKey: ['projects'], queryFn: api.projects });
   const { data: clientsPage } = useQuery({ queryKey: ['clients', 'all'], queryFn: () => api.clients({ per: 100 }) });
   const clients = clientsPage?.items ?? [];
+  const rp = useRolePath();
 
   const completeMutation = useMutation({
     mutationFn: (id: string) => api.completeTask(id),
@@ -69,7 +71,7 @@ export function TasksPage() {
                 <tr key={t.id}>
                   <td className="td"><b>{t.title}</b><div className="text-ink-3 text-[0.75rem]">{TASK_TYPES.find(([k]) => k === t.type)?.[1] ?? t.type}</div></td>
                   <td className="td">
-                    {t.cid ? <Link to={`/clients/${t.cid}` as never} className="font-mono hover:text-accent-ink">{clients.find((c) => c.id === t.cid)?.uik}</Link> : '—'}
+                    {t.cid ? <Link to={rp(`/clients/${t.cid}`) as never} className="font-mono hover:text-accent-ink">{clients.find((c) => c.id === t.cid)?.uik}</Link> : '—'}
                     <div className="text-ink-3">{projects.find((p) => p.id === t.project)?.short}</div>
                   </td>
                   <td className={cn('td tabular-nums', t.status === 'open' && t.due < DEMO_TODAY && 'text-bad')}>{fmt(t.due)}</td>
@@ -95,6 +97,7 @@ export function TasksPage() {
 export function KitsPage() {
   const openModal = useUi((s) => s.openModal);
   const session = useSession((s) => s.session);
+  const rp = useRolePath();
   const { data } = useQuery({ queryKey: ['kits'], queryFn: api.kits });
   const { data: projects = [] } = useQuery({ queryKey: ['projects'], queryFn: api.projects });
   const { data: clientsPage } = useQuery({ queryKey: ['clients', 'all'], queryFn: () => api.clients({ per: 100 }) });
@@ -113,7 +116,7 @@ export function KitsPage() {
               {data.issues.map((k) => (
                 <tr key={k.id}>
                   <td className="td">{fmt(k.date)}</td>
-                  <td className="td"><Link className="font-mono hover:text-accent-ink" to={`/clients/${k.cid}` as never}>{clients.find((c) => c.id === k.cid)?.uik}</Link></td>
+                  <td className="td"><Link className="font-mono hover:text-accent-ink" to={rp(`/clients/${k.cid}`) as never}>{clients.find((c) => c.id === k.cid)?.uik}</Link></td>
                   <td className="td">{data.catalog.find((d) => d.id === k.kit)?.name}</td>
                   <td className="td">{k.quantity}</td>
                   <td className="td">{projects.find((p) => p.id === k.project)?.short}</td>

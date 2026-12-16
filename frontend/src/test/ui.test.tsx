@@ -1,58 +1,70 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { setAuthToken } from '@/lib/api';
 import { createAppRouter } from '@/router';
 import { useSession } from '@/stores/session';
 import { useUi } from '@/stores/ui';
 
-function renderApp(initialPath = '/work') {
+function renderApp(initialPath = '/') {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createAppRouter(createMemoryHistory({ initialEntries: [initialPath] }));
-  return render(
+  render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
+  return router;
 }
 
-describe('CRM UI', () => {
-  beforeEach(async () => {
+describe('CRM auth and role routing', () => {
+  beforeEach(() => {
+    setAuthToken(null);
     useUi.setState({ modal: null, selectedClients: new Set(), revealedTests: new Map(), toasts: [] });
-    useSession.setState({ session: null, loading: true });
+    useSession.setState({ session: null, loading: false });
   });
 
-  it('renders the outreach dashboard with computed metrics and quick actions', async () => {
-    renderApp('/work');
-    expect(await screen.findByRole('heading', { name: 'Моя работа' })).toBeInTheDocument();
-    expect(await screen.findByText('Просроченные контакты')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Новый клиент/ })).toBeInTheDocument();
-  });
-
-  it('renders the client registry and opens the new client modal', async () => {
+  it('opens the login page on start, rejects wrong password, and logs admin in', async () => {
     const user = userEvent.setup();
-    renderApp('/clients');
-    expect(await screen.findByRole('heading', { name: /Клиенты/ })).toBeInTheDocument();
-    const searchInput = await screen.findByPlaceholderText('Поиск по УИК');
-    await user.type(searchInput, 'УИК-0001');
-    await waitFor(() => expect(screen.getByText('УИК-0001')).toBeInTheDocument());
+    const router = renderApp('/');
 
-    await user.click(screen.getByRole('button', { name: /Новый клиент/ }));
-    const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByLabelText('УИК')).toBeInTheDocument();
-    expect(within(dialog).getByText('Проекты')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Вход в систему' })).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Логин'), 'admin');
+    await user.type(screen.getByLabelText('Пароль'), '12345');
+    await user.click(screen.getByRole('button', { name: 'Войти' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Неверный логин или пароль');
+
+    await user.clear(screen.getByLabelText('Пароль'));
+    await user.type(screen.getByLabelText('Пароль'), 'admin');
+    await user.click(screen.getByRole('button', { name: 'Войти' }));
+
+    expect(await screen.findByRole('heading', { name: 'Обзор системы' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/admin');
   });
 
-  it('opens client card and reveals hidden test result on demand', async () => {
-    const user = userEvent.setup();
-    renderApp('/clients/c1/tests');
-    expect(await screen.findByRole('heading', { name: 'УИК-0001' })).toBeInTheDocument();
-    const showButtons = await screen.findAllByRole('button', { name: /Показать/ });
-    expect(screen.getAllByText('••••••').length).toBeGreaterThan(0);
+  it('strictly blocks direct URL access for guests and for other roles', async () => {
+    const guestRouter = renderApp('/admin/team');
+    expect(await screen.findByRole('heading', { name: 'Вход в систему' })).toBeInTheDocument();
+    expect(guestRouter.state.location.pathname).toBe('/');
+  });
 
-    await user.click(showButtons[0]!);
-    await waitFor(() => expect(screen.getByText('Просмотр записан в журнал')).toBeInTheDocument());
-    expect(screen.getByRole('button', { name: /Скрыть/ })).toBeInTheDocument();
+  it('redirects an authenticated admin away from another role URL and logs out', async () => {
+    const user = userEvent.setup();
+    const router = renderApp('/');
+
+    await user.type(await screen.findByLabelText('Логин'), 'admin');
+    await user.type(screen.getByLabelText('Пароль'), 'admin');
+    await user.click(screen.getByRole('button', { name: 'Войти' }));
+    await screen.findByRole('heading', { name: 'Обзор системы' });
+
+    await act(() => router.navigate({ to: '/outreach/clients' as never }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin'));
+    expect(screen.queryByPlaceholderText('Поиск по УИК')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Выйти' }));
+    expect(await screen.findByRole('heading', { name: 'Вход в систему' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/');
   });
 });

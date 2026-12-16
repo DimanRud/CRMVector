@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { cn, DEMO_TODAY, fmt, plural } from '@/lib/utils';
+import { useRolePath } from '@/lib/role-path';
 import { useSession } from '@/stores/session';
 import { useUi } from '@/stores/ui';
 import { CL_STATUS, INST_TYPE } from '@/mocks/seed';
@@ -26,6 +27,7 @@ export function ClientsPage() {
   const can = useSession((s) => s.can);
   const session = useSession((s) => s.session);
   const { selectedClients, toggleClient, setSelectedClients, openModal } = useUi();
+  const rp = useRolePath();
 
   const filters: ClientFilters = {
     q: search.q ?? '',
@@ -51,7 +53,7 @@ export function ClientsPage() {
   });
 
   const setParams = (patch: Record<string, unknown>) => {
-    navigate({ to: '/clients', search: { ...search, ...patch, page: patch.page ?? 1 } as never, replace: true });
+    navigate({ to: rp('/clients') as never, search: { ...search, ...patch, page: patch.page ?? 1 } as never, replace: true });
   };
 
   const rows = data?.items ?? [];
@@ -219,12 +221,12 @@ export function ClientsPage() {
                     const sel = selectedClients.has(c.id);
                     const ex = c.status === 'excluded';
                     return (
-                      <tr key={c.id} className={cn('group cursor-pointer transition-colors', sel ? 'bg-accent-soft/70' : 'hover:bg-sunken', ex && 'text-ink-3')} onClick={() => navigate({ to: `/clients/${c.id}` as never })}>
+                      <tr key={c.id} className={cn('group cursor-pointer transition-colors', sel ? 'bg-accent-soft/70' : 'hover:bg-sunken', ex && 'text-ink-3')} onClick={() => navigate({ to: rp(`/clients/${c.id}`) as never })}>
                         <td className="td w-10 pl-4" onClick={(e) => e.stopPropagation()}>
                           <input type="checkbox" className="cb" aria-label={`Выбрать ${c.uik}`} checked={sel} onChange={() => toggleClient(c.id)} />
                         </td>
                         <td className="td">
-                          <Link to={`/clients/${c.id}` as never} className={cn('font-mono text-[0.78125rem] font-semibold hover:text-accent-ink', !ex && 'text-ink')} onClick={(e) => e.stopPropagation()}>
+                          <Link to={rp(`/clients/${c.id}`) as never} className={cn('font-mono text-[0.78125rem] font-semibold hover:text-accent-ink', !ex && 'text-ink')} onClick={(e) => e.stopPropagation()}>
                             {c.uik}
                           </Link>
                         </td>
@@ -253,7 +255,7 @@ export function ClientsPage() {
                   const inst = institutions.find((i) => i.id === c.inst);
                   const bar = c.status === 'active' ? 'bg-ok' : c.status === 'overdue' ? 'bg-bad' : 'bg-line-strong';
                   return (
-                    <Link key={c.id} to={`/clients/${c.id}` as never} className="group relative overflow-hidden rounded-xl border border-line bg-surface p-4 pb-5 flex flex-col gap-4 transition hover:-translate-y-0.5 hover:shadow-pop">
+                    <Link key={c.id} to={rp(`/clients/${c.id}`) as never} className="group relative overflow-hidden rounded-xl border border-line bg-surface p-4 pb-5 flex flex-col gap-4 transition hover:-translate-y-0.5 hover:shadow-pop">
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="font-mono font-semibold shrink-0">{c.uik}</span>
                         <span className="text-ink-3 truncate">{demographics(c)}</span>

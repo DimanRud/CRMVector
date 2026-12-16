@@ -64,6 +64,8 @@ export class CrmEngine {
   userId: string;
   private storage?: StorageLike;
   private blockedReason: string | null = null;
+  private authUserId: string | null = null;
+  private authToken: string | null = null;
 
   constructor(storage?: StorageLike, seedFactory: () => CrmState = createSeedState) {
     this.storage = storage;
@@ -117,6 +119,28 @@ export class CrmEngine {
       this.state = backup;
       throw e;
     }
+  }
+
+  login(login: string, password: string) {
+    this.assert(login.trim() === 'admin' && password === 'admin', 'Неверный логин или пароль', 401);
+    const admin = this.state.users.find((u) => u.role === 'admin' && u.active);
+    this.assert(admin, 'Суперадминистратор не найден', 403);
+    this.userId = admin.id;
+    this.authUserId = admin.id;
+    this.authToken = this.uid('tok');
+    return { token: this.authToken, role: 'admin' as const };
+  }
+
+  logout() {
+    this.authUserId = null;
+    this.authToken = null;
+  }
+
+  requireAuth(token?: string | null) {
+    this.assert(Boolean(this.authUserId && this.authToken && token === this.authToken), 'Требуется вход в систему', 401);
+    const u = this.state.users.find((u) => u.id === this.authUserId && u.active && u.role === 'admin');
+    this.assert(u, 'Доступна только роль суперадминистратора', 403);
+    this.userId = u.id;
   }
 
   switchUser(userId: string) {
@@ -273,10 +297,11 @@ export class CrmEngine {
 
   getSession(): SessionInfo {
     const { password: _p, ...user } = this.user as UserProfile & { password?: string };
+    const visibleUsers = this.authUserId ? [this.user] : this.state.users.filter((u) => u.active);
     return clone({
       user,
       role: this.role,
-      users: this.state.users.filter((u) => u.active).map((u) => ({ id: u.id, name: u.name, role: u.role, projects: u.projects })),
+      users: visibleUsers.map((u) => ({ id: u.id, name: u.name, role: u.role, projects: u.projects })),
       projects: this.scope(),
       pages: this.role.pages,
       ops: this.role.ops,

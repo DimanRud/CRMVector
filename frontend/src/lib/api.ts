@@ -31,6 +31,17 @@ import type {
   WorkRecord,
 } from '@/types/domain';
 
+const AUTH_TOKEN_KEY = 'crm-nko-auth-token';
+
+export function getAuthToken(): string | null {
+  return localStorage.getItem(AUTH_TOKEN_KEY);
+}
+
+export function setAuthToken(token: string | null) {
+  if (token) localStorage.setItem(AUTH_TOKEN_KEY, token);
+  else localStorage.removeItem(AUTH_TOKEN_KEY);
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -42,13 +53,31 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(path, {
-    ...init,
-    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
-  });
-  const data = (await res.json()) as T & { message?: string };
-  if (!res.ok) throw new ApiError(data.message || `Ошибка запроса (${res.status})`, res.status);
-  return data;
+  const token = getAuthToken();
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      ...init,
+      headers: {
+        ...(init?.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(init?.headers ?? {}),
+      },
+    });
+  } catch {
+    throw new ApiError('Сервер недоступен. Перезагрузите страницу или проверьте, что бэкенд запущен.', 0);
+  }
+  const text = await res.text();
+  let data: (T & { message?: string }) | undefined;
+  if (text) {
+    try {
+      data = JSON.parse(text) as T & { message?: string };
+    } catch {
+      throw new ApiError(`Сервер вернул некорректный ответ (${res.status}). Перезагрузите страницу.`, res.status);
+    }
+  }
+  if (!res.ok) throw new ApiError(data?.message || `Ошибка запроса (${res.status})`, res.status);
+  return data as T;
 }
 
 const post = <T>(path: string, body?: unknown) =>
@@ -57,9 +86,9 @@ const put = <T>(path: string, body: unknown) => request<T>(path, { method: 'PUT'
 const patch = <T>(path: string, body: unknown) => request<T>(path, { method: 'PATCH', body: JSON.stringify(body) });
 
 export const api = {
+  login: (credentials: { login: string; password: string }) => post<{ token: string; role: RoleBase }>('/api/auth/login', credentials),
+  logout: () => post<void>('/api/auth/logout'),
   session: () => request<SessionInfo>('/api/me/session'),
-  switchRole: (roleId: string) => post<SessionInfo>('/api/me/switch-role', { roleId }),
-  switchUser: (userId: string) => post<SessionInfo>('/api/me/switch-user', { userId }),
   fields: () => request<FieldDefinition[]>('/api/fields'),
   institutions: () => request<Institution[]>('/api/institutions'),
   projects: () => request<Project[]>('/api/projects'),

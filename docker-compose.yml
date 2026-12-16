@@ -4,19 +4,20 @@ services:
     ports:
       - "5432:5432"
     environment:
-      POSTGRES_DB: crm_nko
+      POSTGRES_DB: vecl0026
       POSTGRES_USER: crm
       POSTGRES_PASSWORD: crm_dev_password
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U crm -d crm_nko"]
+      test: ["CMD-SHELL", "pg_isready -U crm -d vecl0026"]
       interval: 5s
       timeout: 3s
       retries: 20
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.0
+    profiles: ["keycloak"]
     command: start-dev --http-port=8180
     ports:
       - "8180:8180"
@@ -32,10 +33,9 @@ services:
     ports:
       - "8080:8080"
     environment:
-      DB_URL: jdbc:postgresql://postgres:5432/crm_nko
+      DB_URL: jdbc:postgresql://postgres:5432/vecl0026
       DB_USER: crm
       DB_PASSWORD: crm_dev_password
-      KEYCLOAK_ISSUER: http://keycloak:8180/realms/crm-nko
     depends_on:
       postgres:
         condition: service_healthy

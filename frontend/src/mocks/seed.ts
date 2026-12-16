@@ -428,7 +428,7 @@ export function createSeedState(): CrmState {
     name: d.id === 'outreach' ? STAFF[0]! : ({ coord: 'Координатор Е.', pm: 'Руководитель М.', psych: 'Психолог И.', warehouse: 'Кладовщик Д.', director: 'Директор Н.', admin: 'Администратор С.', fund: 'Фандрайзер О.' }[d.id] ?? d.name),
     role: d.id,
     projects: ['director', 'admin', 'warehouse', 'fund'].includes(d.id) ? PROJECTS.map((p) => p.id) : PROJECTS.slice(0, 2).map((p) => p.id),
-    login: 'demo.' + d.id,
+    login: d.id === 'admin' ? 'admin' : 'demo.' + d.id,
     active: true,
     firstLogin: false,
   }));
