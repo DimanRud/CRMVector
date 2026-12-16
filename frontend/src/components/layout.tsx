@@ -34,6 +34,7 @@ import { useCurrentDate } from '@/lib/use-current-date';
 import { useSession } from '@/stores/session';
 import { useUi } from '@/stores/ui';
 import { ROLE_LABELS } from '@/mocks/seed';
+import logoUrl from '@/assets/logo.png';
 import { Button } from './ui';
 
 const PAGE_ICONS: Record<string, typeof Users> = {
@@ -152,10 +153,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link
             to={firstPagePath as never}
             className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg transition hover:bg-canvas"
-            aria-label="VectorLiveCRM — на первый раздел роли"
+            aria-label="VektorLiveCRM — на первый раздел роли"
           >
-            <span className="grid place-items-center w-8 h-8 shrink-0 rounded-lg bg-ink text-surface text-[0.8125rem] font-semibold">V</span>
-            <span className="font-semibold truncate">VectorLiveCRM</span>
+            <img src={logoUrl} alt="Логотип VektorLiveCRM" className="h-8 w-auto shrink-0 object-contain" />
+            <span className="font-semibold truncate">VektorLiveCRM</span>
           </Link>
           <Button variant="icon-ghost" className="ml-auto w-7 h-7 shrink-0 lg:hidden" onClick={() => setSidebarOpen(false)} aria-label="Закрыть меню">
             <X className="w-4 h-4" />

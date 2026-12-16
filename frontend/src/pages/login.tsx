@@ -7,6 +7,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Loader2, Lock } from 'lucide-react';
 import { roleHome } from '@/lib/role-path';
 import { useSession } from '@/stores/session';
+import logoUrl from '@/assets/logo.png';
 import { Button, Field, Input } from '@/components/ui';
 
 const loginSchema = z.object({
@@ -45,8 +46,8 @@ export function LoginPage() {
     <div className="min-h-dvh grid place-items-center bg-canvas px-4 py-10">
       <div className="w-full max-w-[24rem]">
         <div className="flex items-center gap-3 mb-5">
-          <div className="grid place-items-center w-10 h-10 rounded-lg bg-ink text-surface text-[0.9375rem] font-semibold">V</div>
-          <div className="font-semibold text-[1.0625rem]">VectorLiveCRM</div>
+          <img src={logoUrl} alt="Логотип VektorLiveCRM" className="h-10 w-auto object-contain" />
+          <div className="font-semibold text-[1.0625rem]">VektorLiveCRM</div>
         </div>
         <form className="section p-6 flex flex-col gap-4 shadow-xs" onSubmit={onSubmit} noValidate>
           <div>
