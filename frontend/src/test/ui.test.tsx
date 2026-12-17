@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { http, HttpResponse } from 'msw';
@@ -111,6 +111,28 @@ describe('CRM auth and role routing', () => {
 
     await act(() => router.navigate({ to: '/admin' as never }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/outreach'));
+  });
+
+  it('hides the worklog menu item for outreach and keeps the Новый клиент button clean', async () => {
+    const user = userEvent.setup();
+    const router = renderApp('/');
+
+    await user.type(await screen.findByLabelText('Логин'), 'atradmin');
+    await user.type(screen.getByLabelText('Пароль'), 'atradmin');
+    await user.click(screen.getByRole('button', { name: 'Войти' }));
+    expect(await screen.findByRole('heading', { name: 'Моя работа' })).toBeInTheDocument();
+
+    const nav = screen.getByRole('navigation', { name: 'Разделы' });
+    expect(within(nav).queryByRole('link', { name: /Выполненная работа/ })).not.toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'Моя работа' })).toBeInTheDocument();
+
+    await act(() => router.navigate({ to: '/outreach/worklog' as never }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/outreach'));
+
+    await act(() => router.navigate({ to: '/outreach/clients' as never }));
+    expect(await screen.findByRole('heading', { name: /Клиенты/ })).toBeInTheDocument();
+    const createButton = screen.getByRole('button', { name: 'Новый клиент' });
+    expect(within(createButton).queryByText('N')).toBeNull();
   });
 
   it('keeps the session after a full page reload until logout', async () => {

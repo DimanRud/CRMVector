@@ -82,7 +82,7 @@ export function ClientsPage() {
   return (
     <div>
       <PageHead title="Клиенты" count={total} />
-      <div className="flex flex-wrap items-center gap-2 px-6 max-sm:px-4 py-3 border-b border-line">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-3 px-6 max-sm:px-4 py-3 border-b border-line">
         <Segmented
           ariaLabel="Вид списка"
           value={view}
@@ -138,7 +138,7 @@ export function ClientsPage() {
             Сбросить
           </Button>
         )}
-        <div className="ml-auto flex items-center gap-3">
+        <div className="ml-auto flex items-center gap-3 max-sm:w-full max-sm:justify-end">
           <span className="flex items-center gap-2 text-ink-2 font-medium select-none">
             <span id="stats-label">Статистика</span>
             <Switch.Root
@@ -154,7 +154,6 @@ export function ClientsPage() {
             <Button variant="dark" onClick={() => openModal('client')}>
               <Plus className="w-4 h-4" />
               Новый клиент
-              <kbd className="kbd h-[1.125rem] bg-transparent border-surface/25 text-surface/70 ml-0.5 max-sm:hidden">N</kbd>
             </Button>
           )}
         </div>

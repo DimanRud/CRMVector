@@ -13,6 +13,10 @@ export default defineConfig(({ command }) => ({
   server: {
     host: '0.0.0.0',
     port: 5173,
+    strictPort: true,
+    headers: {
+      'Cache-Control': 'no-store',
+    },
     proxy: {
       '/api': {
         target: process.env.BACKEND_URL || 'http://127.0.0.1:8080',
@@ -23,5 +27,9 @@ export default defineConfig(({ command }) => ({
   preview: {
     host: '0.0.0.0',
     port: 5173,
+    strictPort: true,
+    headers: {
+      'Cache-Control': 'no-store',
+    },
   },
 }));

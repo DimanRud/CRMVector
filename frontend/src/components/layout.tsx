@@ -66,9 +66,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [treeOpen, setTreeOpen] = useState(true);
   const [projectFilter, setProjectFilter] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
+  const sideNavRef = useRef<HTMLDivElement>(null);
   const [search, setSearch] = useState('');
   const todayIso = useCurrentDate();
   const rp = useRolePath();
+
+  const activateNavItem = (el: HTMLElement) => {
+    sideNavRef.current?.querySelectorAll('.nav-item.active').forEach((item) => item.classList.remove('active'));
+    el.classList.add('active');
+  };
 
   const { data: dashboard } = useQuery({ queryKey: ['dashboard'], queryFn: api.dashboard, enabled: !!session });
   const { data: projects = [] } = useQuery({ queryKey: ['projects'], queryFn: api.projects, enabled: !!session });
@@ -189,14 +195,20 @@ export function AppShell({ children }: { children: ReactNode }) {
           </form>
         )}
 
-        <div className="flex flex-col gap-4">
+        <div ref={sideNavRef} className="flex flex-col gap-4">
           <nav className="flex flex-col gap-0.5" aria-label="Разделы">
             <div className="px-2.5 pb-1.5 text-[0.6875rem] font-medium uppercase tracking-[0.06em] text-ink-3">{session.role.name}</div>
             {pages.map((page) => {
               const Icon = PAGE_ICONS[page] ?? Table2;
               const active = activeSection === page;
               return (
-                <Link key={page} to={rolePagePath(session.role.base, page) as never} className="nav-item" aria-current={active ? 'page' : undefined}>
+                <Link
+                  key={page}
+                  to={rolePagePath(session.role.base, page) as never}
+                  className={active ? 'nav-item active' : 'nav-item'}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={(e) => activateNavItem(e.currentTarget)}
+                >
                   <Icon className="w-4 h-4 shrink-0" />
                   <span className="truncate">{ROLE_LABELS[page] ?? page}</span>
                   {page === 'clients' && dashboard && <span className="ml-auto text-[0.75rem] text-ink-3 tabular-nums">{dashboard.metrics.clients}</span>}
@@ -221,8 +233,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                     return (
                       <button
                         key={p.id}
-                        className={`nav-item ${on ? 'bg-surface text-ink font-medium shadow-xs ring-1 ring-line' : ''}`}
-                        onClick={() => {
+                        className={on ? 'nav-item active' : 'nav-item'}
+                        onClick={(e) => {
+                          activateNavItem(e.currentTarget);
                           const next = on ? '' : p.id;
                           setProjectFilter(next);
                           navigate({ to: rp('/clients') as never, search: (next ? { project: next } : {}) as never });

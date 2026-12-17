@@ -99,9 +99,14 @@
     border-bottom-width: 0;
   }
   .nav-item {
-    @apply flex w-full items-center gap-2.5 h-8 px-2.5 rounded-lg text-ink-2 text-left transition duration-150 ease-out-quart hover:bg-surface/70 hover:text-ink;
+    @apply flex w-full items-center gap-2.5 h-8 px-2.5 rounded-lg text-ink-2 text-left transition duration-300 ease-out;
   }
-  .nav-item[aria-current='page'] {
+  @media (hover: hover) {
+    .nav-item:hover {
+      @apply text-ink;
+    }
+  }
+  .nav-item.active {
     @apply bg-surface text-ink font-medium shadow-xs ring-1 ring-line;
   }
   .seg {

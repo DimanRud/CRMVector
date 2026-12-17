@@ -193,7 +193,7 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     id: 'outreach',
     name: 'Аутрич-сотрудник',
     base: 'outreach',
-    pages: ['work', 'clients', 'events', 'tests', 'followups', 'institutions', 'tasks', 'kits', 'worklog', 'skills', 'corrections', 'my-trips', 'schedule'],
+    pages: ['work', 'clients', 'events', 'tests', 'followups', 'institutions', 'tasks', 'kits', 'skills', 'corrections', 'my-trips', 'schedule'],
     ops: ['outreach', 'tasks', 'skills'],
     active: true,
   },
