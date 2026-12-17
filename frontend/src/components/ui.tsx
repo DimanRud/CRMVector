@@ -73,8 +73,8 @@ export function Field({
   className?: string;
 }) {
   return (
-    <div className={cn('fld', error && 'is-invalid', className)} data-f={id} data-error={error || undefined}>
-      <label htmlFor={id} className="lbl">
+    <div className={cn('fld', error && 'is-invalid', className)} data-f={id}>
+      <label htmlFor={id} className="lbl" data-error={error || undefined}>
         {label}
         {optional && <span className="opt">необязательно</span>}
       </label>

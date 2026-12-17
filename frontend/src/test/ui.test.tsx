@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
+import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getAuthToken, setAuthToken } from '@/lib/api';
 import { CrmEngine } from '@/mocks/engine';
@@ -38,7 +39,7 @@ describe('CRM auth and role routing', () => {
     await user.type(screen.getByLabelText('Логин'), 'admin');
     await user.type(screen.getByLabelText('Пароль'), '12345');
     await user.click(screen.getByRole('button', { name: 'Войти' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Неверный логин или пароль');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Неверный пароль');
 
     await user.clear(screen.getByLabelText('Пароль'));
     await user.type(screen.getByLabelText('Пароль'), 'admin');
@@ -46,6 +47,27 @@ describe('CRM auth and role routing', () => {
 
     expect(await screen.findByRole('heading', { name: 'Обзор системы' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/admin');
+  });
+
+  it('shows a prominent server error banner above the logo on 500', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.post('/api/auth/login', () =>
+        HttpResponse.json({ message: 'Внутренняя ошибка сервера (500)' }, { status: 500 }),
+      ),
+    );
+    renderApp('/');
+
+    await user.type(await screen.findByLabelText('Логин'), 'admin');
+    await user.type(screen.getByLabelText('Пароль'), 'admin');
+    await user.click(screen.getByRole('button', { name: 'Войти' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Ошибка сервера');
+    expect(alert).toHaveTextContent('Внутренняя ошибка сервера (500)');
+
+    const logo = screen.getByAltText('Логотип VektorLiveCRM');
+    expect(Boolean(alert.compareDocumentPosition(logo) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
   });
 
   it('strictly blocks direct URL access for guests and for other roles', async () => {

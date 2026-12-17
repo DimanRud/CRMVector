@@ -140,7 +140,7 @@ export class CrmEngine {
   login(login: string, password: string) {
     const normalized = login.trim();
     const cred = ROLE_CREDENTIALS.find((c) => c.login === normalized && c.password === password);
-    this.assert(cred, 'Неверный логин или пароль', 401);
+    this.assert(cred, 'Неверный пароль', 401);
     const user = this.state.users.find((u) => u.role === cred.role && u.active);
     this.assert(user, 'Сотрудник с такой ролью не найден', 403);
     this.userId = user.id;

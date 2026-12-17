@@ -65,17 +65,14 @@
     @apply pointer-events-none opacity-50;
   }
   .lbl {
-    @apply flex items-baseline gap-1.5 text-[0.75rem] font-medium text-ink-2 mb-1.5;
+    @apply mb-1.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-[0.75rem] font-medium text-ink-2;
   }
   .opt {
     @apply font-normal text-ink-3;
   }
-  .fld {
-    @apply relative;
-  }
-  .fld.is-invalid::before {
+  .fld.is-invalid .lbl::before {
     content: attr(data-error);
-    @apply pointer-events-none absolute right-0 top-0 text-[0.75rem] font-normal leading-5 text-bad;
+    @apply order-1 ml-auto text-[0.75rem] font-medium leading-5 text-bad;
   }
   .fld.is-invalid .inp {
     @apply border-bad focus:border-bad focus:ring-bad/15;
