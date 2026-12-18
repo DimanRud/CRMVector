@@ -330,25 +330,7 @@ CREATE POLICY sensitive_access_select ON sensitive_access_log FOR SELECT TO crm_
 CREATE POLICY sensitive_access_insert ON sensitive_access_log FOR INSERT TO crm_app
     WITH CHECK (crm.is_clinical() AND user_id = crm.current_user_id());
 
--- ============ Владение и доступ прикладной роли ============
-
-DO $$
-DECLARE
-    r RECORD;
-BEGIN
-    FOR r IN SELECT tablename FROM pg_tables WHERE schemaname = 'public'
-    LOOP
-        EXECUTE format('ALTER TABLE public.%I OWNER TO crm_owner', r.tablename);
-    END LOOP;
-    FOR r IN SELECT c.relname AS viewname
-             FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-             WHERE n.nspname = 'public' AND c.relkind = 'v'
-    LOOP
-        EXECUTE format('ALTER VIEW public.%I OWNER TO crm_owner', r.viewname);
-    END LOOP;
-END;
-$$;
-
-GRANT USAGE ON SCHEMA crm TO crm_app;
-GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA crm TO crm_app;
-GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA public TO crm_app;
+-- Владение таблицами/представлениями и гранты crm_app — вынесены из миграции:
+-- ALTER TABLE ... OWNER требует ACCESS EXCLUSIVE и дедлокнулся с пулом
+-- приложения при старте Flyway. См. db/provision/grants_and_ownership.sql
+-- (применяется один раз вручную после миграций).

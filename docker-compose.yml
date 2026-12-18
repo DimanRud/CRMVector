@@ -34,9 +34,9 @@ services:
       - "8080:8080"
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/crm_nko
-      DB_USER: crm
-      DB_PASSWORD: crm_dev_password
-      KEYCLOAK_ISSUER: http://keycloak:8180/realms/crm-nko
+      DB_USER: crm_app
+      DB_PASSWORD: crm_app_password
+      # KEYCLOAK_ISSUER и JWT_ENABLED — включаются на этапе 2 (Keycloak)
     depends_on:
       postgres:
         condition: service_healthy

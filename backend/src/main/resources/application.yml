@@ -16,11 +16,20 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+    # миграции выполняются отдельной учёткой (владелец объектов — crm_owner);
+    # прикладное подключение (spring.datasource) работает под crm_app с RLS
+    user: ${FLYWAY_USER:crm}
+    password: ${FLYWAY_PASSWORD:crm_dev_password}
   security:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ${KEYCLOAK_ISSUER:http://127.0.0.1:8180/realms/crm-nko}
+          # пусто до этапа 2 (Keycloak); включается вместе с app.security.jwt-enabled
+          issuer-uri: ${KEYCLOAK_ISSUER:}
+
+app:
+  security:
+    jwt-enabled: ${JWT_ENABLED:false}
 
 server:
   port: 8080
