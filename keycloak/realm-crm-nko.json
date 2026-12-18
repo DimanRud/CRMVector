@@ -1,0 +1,55 @@
+{
+  "realm": "crm-nko",
+  "enabled": true,
+  "displayName": "CRM для НКО",
+  "accessTokenLifespan": 900,
+  "roles": {
+    "realm": [
+      { "name": "outreach", "description": "Аутрич-сотрудник" },
+      { "name": "coord", "description": "Координатор" },
+      { "name": "pm", "description": "Руководитель проекта" },
+      { "name": "psych", "description": "Психолог" },
+      { "name": "warehouse", "description": "Склад" },
+      { "name": "director", "description": "Директор" },
+      { "name": "admin", "description": "Суперадминистратор" },
+      { "name": "fund", "description": "Фандрайзер" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "crm-backend",
+      "name": "CRM Backend API",
+      "enabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "crm-backend-secret",
+      "bearerOnly": false,
+      "publicClient": false,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["http://localhost:5173/*"],
+      "webOrigins": ["http://localhost:5173"]
+    }
+  ],
+  "requiredActions": [
+    {
+      "alias": "VERIFY_PROFILE",
+      "name": "Verify Profile",
+      "providerId": "VERIFY_PROFILE",
+      "enabled": false,
+      "defaultAction": false
+    }
+  ],
+  "users": [
+    { "username": "demo.outreach", "enabled": true, "firstName": "А.", "lastName": "Тестова", "emailVerified": true, "credentials": [{ "type": "password", "value": "demo-password-123", "temporary": false }], "realmRoles": ["outreach"] },
+    { "username": "demo.worker1", "enabled": true, "firstName": "В.", "lastName": "Петров", "emailVerified": true, "credentials": [{ "type": "password", "value": "demo-password-123", "temporary": false }], "realmRoles": ["outreach"] },
+    { "username": "demo.worker2", "enabled": true, "firstName": "Е.", "lastName": "Сидорова", "emailVerified": true, "credentials": [{ "type": "password", "value": "demo-password-123", "temporary": false }], "realmRoles": ["outreach"] },
+    { "username": "demo.coord", "enabled": true, "firstName": "Е.", "lastName": "Координатор", "emailVerified": true, "credentials": [{ "type": "password", "value": "demo-password-123", "temporary": false }], "realmRoles": ["coord"] },
+    { "username": "demo.pm", "enabled": true, "firstName": "М.", "lastName": "Руководитель", "emailVerified": true, "credentials": [{ "type": "password", "value": "demo-password-123", "temporary": false }], "realmRoles": ["pm"] },
+    { "username": "demo.psych", "enabled": true, "firstName": "И.", "lastName": "Психолог", "emailVerified": true, "credentials": [{ "type": "password", "value": "demo-password-123", "temporary": false }], "realmRoles": ["psych"] },
+    { "username": "demo.warehouse", "enabled": true, "firstName": "Д.", "lastName": "Кладовщик", "emailVerified": true, "credentials": [{ "type": "password", "value": "demo-password-123", "temporary": false }], "realmRoles": ["warehouse"] },
+    { "username": "demo.director", "enabled": true, "firstName": "Н.", "lastName": "Директор", "emailVerified": true, "credentials": [{ "type": "password", "value": "demo-password-123", "temporary": false }], "realmRoles": ["director"] },
+    { "username": "demo.admin", "enabled": true, "firstName": "С.", "lastName": "Администратор", "emailVerified": true, "credentials": [{ "type": "password", "value": "demo-password-123", "temporary": false }], "realmRoles": ["admin"] },
+    { "username": "demo.fund", "enabled": true, "firstName": "О.", "lastName": "Фандрайзер", "emailVerified": true, "credentials": [{ "type": "password", "value": "demo-password-123", "temporary": false }], "realmRoles": ["fund"] }
+  ]
+}
