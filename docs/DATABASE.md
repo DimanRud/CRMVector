@@ -7,6 +7,10 @@ PostgreSQL 17 (Docker, `docker-compose.yml`, сервис `postgres`).
 Точка отсчёта дат в демо-данных — `DEMO_TODAY` фронтенда = 2026-10-13.
 Все календарные даты хранятся как `DATE` (на API передаются строками `yyyy-MM-dd`, без часовых поясов).
 
+> **Порты:** compose-файл публикует PostgreSQL на `127.0.0.1:5433` (5432 занят локальным
+> Postgres Windows). Если порт занят другим контейнером, запустите одноразовый:
+> `docker run -d --name crmvector-pg -p 127.0.0.1:5434:5432 -v crmvector_postgres_data:/var/lib/postgresql/data postgres:17-alpine`
+
 ## Слои схемы
 
 ### 1. Справочники и доступ (ядро безопасности)
@@ -79,6 +83,69 @@ PostgreSQL 17 (Docker, `docker-compose.yml`, сервис `postgres`).
    а не скрывается в интерфейсе.
 
 Подробная матрица области видимости роли `outreach` — в разделе «Область видимости аутрич-сотрудника» ниже.
+Контроль доступа на уровне строк (RLS) — в разделе «Слой безопасности (V3)».
+
+## Слой безопасности (V3, миграция `V3__security_hardening.sql`)
+
+### Роли PostgreSQL
+
+| Роль | Назначение |
+|---|---|
+| `crm` | суперпользователь контейнера: миграции, обслуживание, загрузка сида |
+| `crm_owner` | NOLOGIN, владелец таблиц и функций — обходит RLS (обслуживание, definer-представления) |
+| `crm_app` | LOGIN — подключение бэкенда; RLS применяется, DELETE не выдан |
+
+Роли создаются один раз **вне миграций** (`CREATE ROLE` нельзя в транзакции):
+
+```sql
+CREATE ROLE crm_owner NOLOGIN;
+CREATE ROLE crm_app LOGIN PASSWORD 'crm_app_password';
+```
+
+### Контекст запроса
+
+Каждый запрос API выполняется в транзакции с контекстом пользователя:
+
+```sql
+BEGIN;
+SELECT crm.set_user('<uuid пользователя>');   -- SET LOCAL crm.user_id
+-- запросы: политики RLS сами ограничат строки
+COMMIT;
+```
+
+Без контекста действует **default deny** (проверено: `SELECT count(*) FROM clients` под `crm_app`
+без `set_user` возвращает 0). Функции схемы `crm` (`current_user_id`, `current_base`, `has_op`,
+`is_clinical`, `is_manager`, `in_scope`, `client_visible`, `event_visible`) — `SECURITY DEFINER`
+владельца `crm_owner`: читают служебные таблицы в обход RLS (иначе рекурсия политик),
+а права на строки по-прежнему определяются контекстом `crm.user_id`.
+
+### RLS: клиентский контур (11 таблиц, 23 политики)
+
+`clients`, `client_projects`, `hiv_tests`, `follow_ups`, `support_cases`, `support_case_stages`,
+`events`, `event_participants`, `consultations`, `correction_requests`, `client_history`,
+`sensitive_access_log`. Правила повторяют `CrmEngine`:
+
+- клиент виден клинической роли при наличии неисключённого проекта в области (`client_visible`);
+- психолог не видит тесты; консультации видит только автор-психолог;
+- решения по исправлениям — только базовая роль `pm`;
+- мероприятия — свои либо без участников вне области (`event_visible`).
+
+Проверено под `crm_app`: Тестова 23/23/12 (клиенты/тесты/мероприятия), Петров 20/20/9
+(нет rehab-скоупа; своё мероприятие видит), психолог 0 тестов и 3 свои консультации,
+`v_project_summary` пуст для аутрич и содержит 2 проекта для pm.
+
+### Целостность
+
+- **Append-only журналы** (`audit_log`, `client_history`, `sensitive_access_log`, `error_log`):
+  триггер запрещает UPDATE/DELETE прикладной роли + у `crm_app` нет гранта DELETE.
+  `sensitive_access_log` — журнал просмотров результатов тестов (152-ФЗ);
+  чтение — `pm`/`admin`, запись — клинические роли о себе.
+- **Частичные уникальные индексы**: один активный случай сопровождения на клиента,
+  один ожидающий запрос исправления на поле записи.
+- **Служебные колонки**: `clients.created_by`, `updated_at` (+триггер) у `users`, `clients`,
+  `tasks`, `consultations`; `appointments.appt_time` — тип `TIME`.
+- **Представления**: `v_kit_stock`, `v_good_stock` (остатки), `v_project_summary`
+  (агрегаты для `coord`/`pm`/`director`/`admin`/`fund`).
 
 ## Область видимости аутрич-сотрудника (outreach)
 
@@ -126,12 +193,18 @@ PostgreSQL 17 (Docker, `docker-compose.yml`, сервис `postgres`).
 ```bash
 docker compose down -v          # удалить данные
 docker compose up -d postgres   # создать заново
+# роли создаются один раз вне миграций (см. «Слой безопасности (V3)»)
+docker exec -i $(docker ps -qf name=postgres) psql -U crm -d crm_nko -c "CREATE ROLE crm_owner NOLOGIN" -c "CREATE ROLE crm_app LOGIN PASSWORD 'crm_app_password'"
+# миграции + сид
 cat backend/src/main/resources/db/migration/V1__init.sql \
     backend/src/main/resources/db/migration/V2__domain_schema.sql \
+    backend/src/main/resources/db/migration/V3__security_hardening.sql \
     backend/src/main/resources/db/seed/demo_seed.sql \
   | docker exec -i $(docker ps -qf name=postgres) psql -U crm -d crm_nko
 ```
 
 > Нюанс Flyway: миграции здесь применены вручную, поэтому при первом запуске бэкенда
-> с Flyway нужно либо очистить том и дать Flyway применить V1+V2 самостоятельно,
-> либо использовать `baseline-on-migrate` с `baseline-version = 2`.
+> с Flyway нужно либо очистить том и дать Flyway применить V1–V3 самостоятельно
+> (роли `crm_owner`/`crm_app` должны существовать заранее), либо использовать
+> `baseline-on-migrate` с `baseline-version = 3`. Подключение бэкенда — пользователем
+> `crm_app` (RLS); `DB_USER`/`DB_PASSWORD` в compose позже меняются на него.
