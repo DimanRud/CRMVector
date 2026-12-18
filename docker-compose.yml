@@ -25,6 +25,9 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
       KC_LOG_LEVEL: "info,org.keycloak.authentication:debug"
+      # iss в токенах всегда http://localhost:8180 (доступно и браузеру фронта,
+      # и проверке бэкендом); бэкенд ходит за метаданными через host.docker.internal
+      KC_HOSTNAME: http://localhost:8180
     volumes:
       - ./keycloak:/opt/keycloak/data/import
     depends_on:
@@ -39,10 +42,16 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/crm_nko
       DB_USER: crm_app
       DB_PASSWORD: crm_app_password
-      # KEYCLOAK_ISSUER и JWT_ENABLED — включаются на этапе 2 (Keycloak)
+      JWT_ENABLED: "true"
+      # Keycloak снаружи Docker (KC_HOSTNAME=localhost): JWKS читается через
+      # host.docker.internal, iss в токенах = http://localhost:8180
+      KEYCLOAK_JWKS_URI: http://host.docker.internal:8180/realms/crm-nko/protocol/openid-connect/certs
+    restart: on-failure
     depends_on:
       postgres:
         condition: service_healthy
+      keycloak:
+        condition: service_started
 
   frontend:
     build: ./frontend

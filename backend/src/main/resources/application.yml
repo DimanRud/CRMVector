@@ -16,6 +16,9 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+    # search_path у пользователя crm начинается со схемы crm (создана в V3),
+    # без явной привязки Flyway ищет историю миграций не в public
+    default-schema: public
     # миграции выполняются отдельной учёткой (владелец объектов — crm_owner);
     # прикладное подключение (spring.datasource) работает под crm_app с RLS
     user: ${FLYWAY_USER:crm}
@@ -24,8 +27,10 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          # пусто до этапа 2 (Keycloak); включается вместе с app.security.jwt-enabled
-          issuer-uri: ${KEYCLOAK_ISSUER:}
+          # dev: декодер по JWKS (Keycloak снаружи Docker, KC_HOSTNAME=localhost).
+          # issuer-uri НЕ задаётся: пустая строка порождает валидатор iss с пустым
+          # ожиданием и отбрасывает любой токен. iss/aud — этап 7 (prod).
+          jwk-set-uri: ${KEYCLOAK_JWKS_URI:}
 
 app:
   security:
