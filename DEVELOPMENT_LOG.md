@@ -166,6 +166,15 @@ Docker, realm `crm-nko` из `keycloak/realm-crm-nko.json` (клиент crm-bac
 «Account is not fully set up»). JWT для demo.pm получен, `sub` = UUID
 Keycloak → будущая связка `users.keycloak_sub`.
 
-**Следующие шаги:** завершить этап 2 — включить `JWT_ENABLED`, фильтр
-`keycloak_sub → users`, `crm.set_user` в транзакциях сервисного слоя;
-затем доменные модули по роадмапу.
+**Этап 2 роадмапа — выполнен (19.12.2026):** JWT включён в бэкенде
+(`JWT_ENABLED=true`). Модуль `ru.nko.crm.iam`: конвертер токена → сотрудник
+(связка `keycloak_sub`, при первом входе — по логину), фильтр контекста,
+`CrmTemplate` (транзакция + `crm.set_user`). Эндпоинт `GET /api/me/session`
+возвращает профиль и число видимых клиентов под RLS: pm → 20, outreach → 23,
+fund → 0 (проверено токенами Keycloak). Особенности: JWKS через
+host.docker.internal (issuer-uri не используется), `flyway.default-schema:
+public` (иначе история миграций ищется в схеме crm), `set_user` через
+`PreparedStatement.execute()`.
+
+**Следующие шаги:** этап 3 — доменные модули (клиенты, тесты, сопровождение…)
+по образцу `CrmEngine`, переключение фронта с MSW на живой API.

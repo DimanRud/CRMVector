@@ -70,21 +70,31 @@ PostgreSQL 17 (Docker) — RLS как вторая линия защиты (V3)
 - Результат: `/actuator/health` → `{"status":"UP"}`, `/api/health` → ok,
   сид переналит, RLS-контроль под `crm_app` подтверждён (default deny, скоупы ролей).
 
-### Этап 2. Keycloak и контекст пользователя
+### Этап 2. Keycloak и контекст пользователя — ✅ выполнен 19.12.2026
 
-> **Инфраструктура подготовлена 18.12.2026:** Keycloak 26 в compose
-> (сервис `keycloak`, admin/admin → http://127.0.0.1:8180), realm `crm-nko`
-> импортируется из `keycloak/realm-crm-nko.json` при старте (`--import-realm`):
-> клиент `crm-backend` (confidential, secret `crm-backend-secret`,
-> direct grant для dev), 10 пользователей `demo.*` с паролем
-> `demo-password-123` (маппинг логинов совпадает с `users.login` в БД),
-> realm-роли = базовые профили. Токены выдаются (проверено direct grant).
-> Особенность Keycloak 26: required action `VERIFY_PROFILE` отключён в realm
-> (иначе вход блокируется «Account is not fully set up» у пользователей
-> без email). Данные Keycloak живут в контейнере — пересоздание перечитывает
-> realm из файла (by design для dev).
+- **Связка JWT → сотрудник:** `CrmJwtConverter` (модуль `ru.nko.crm.iam`)
+  ищет сотрудника по `users.keycloak_sub = jwt.sub`, при первом входе
+  связывает по логину (`preferred_username = users.login`, поле
+  `keycloak_sub` заполняется автоматически). Отключённый сотрудник → 401.
+- **Контекст в транзакциях:** `CrmTemplate.inUserContext(userId, work)` —
+  TransactionTemplate + первый шаг `SELECT crm.set_user(?)` (выполняется
+  через `PreparedStatement.execute()` — `executeUpdate()` бросает
+  PSQLException на VOID-функции). Сервисы обязаны выполнять запросы через
+  него.
+- **Демо-эндпоинт** `GET /api/me/session` — профиль, проекты, field_grants
+  и число видимых клиентов **под RLS**: pm → 20, outreach (весь скоуп) → 23,
+  fund → 0. Проверено токенами реального Keycloak.
+- Подтверждено: без токена → 401 `{"message":"Требуется авторизация"}`.
 
-Остаётся прикладная часть:
+Три зафиксированные особенности (учесть при изменениях):
+1. `KC_HOSTNAME=http://localhost:8180` — iss в токенах совпадает с адресом
+   браузера; бэкенд читает JWKS через `host.docker.internal` и поэтому
+   работает в режиме **jwk-set-uri** (issuer-uri не задаётся: пустая строка
+   порождает валидатор iss с пустым ожиданием; валидацию iss/aud — этап 7).
+2. `spring.flyway.default-schema: public` — иначе Flyway ищет историю
+   миграций в схеме `crm` (search_path пользователя crm).
+3. `first_login`/смена пароля — required action Keycloak (включить по мере
+   появления реальных пользователей); отзыв доступа — `users.active=false`.
 
 - Настроить realm `crm-nko` в сервисе `keycloak` из compose: клиент
   `crm-backend` (confidential), тестовые пользователи, роли realm =
