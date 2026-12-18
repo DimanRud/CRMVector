@@ -7,9 +7,8 @@ PostgreSQL 17 (Docker, `docker-compose.yml`, сервис `postgres`).
 Точка отсчёта дат в демо-данных — `DEMO_TODAY` фронтенда = 2026-10-13.
 Все календарные даты хранятся как `DATE` (на API передаются строками `yyyy-MM-dd`, без часовых поясов).
 
-> **Порты:** compose-файл публикует PostgreSQL на `127.0.0.1:5433` (5432 занят локальным
-> Postgres Windows). Если порт занят другим контейнером, запустите одноразовый:
-> `docker run -d --name crmvector-pg -p 127.0.0.1:5434:5432 -v crmvector_postgres_data:/var/lib/postgresql/data postgres:17-alpine`
+> **Порт:** compose публикует PostgreSQL на `127.0.0.1:5433` (5432 занят локальным
+> Postgres Windows).
 
 ## Слои схемы
 
@@ -190,21 +189,29 @@ COMMIT;
 
 ## Пересоздание демо-базы
 
+Схемой управляет Flyway бэкенда; роли и провижининг — вручную (порядок важен):
+
 ```bash
-docker compose down -v          # удалить данные
-docker compose up -d postgres   # создать заново
-# роли создаются один раз вне миграций (см. «Слой безопасности (V3)»)
-docker exec -i $(docker ps -qf name=postgres) psql -U crm -d crm_nko -c "CREATE ROLE crm_owner NOLOGIN" -c "CREATE ROLE crm_app LOGIN PASSWORD 'crm_app_password'"
-# миграции + сид
-cat backend/src/main/resources/db/migration/V1__init.sql \
-    backend/src/main/resources/db/migration/V2__domain_schema.sql \
-    backend/src/main/resources/db/migration/V3__security_hardening.sql \
-    backend/src/main/resources/db/seed/demo_seed.sql \
-  | docker exec -i $(docker ps -qf name=postgres) psql -U crm -d crm_nko
+docker compose down -v && docker compose up -d postgres
+
+# 1. роли (CREATE ROLE вне миграций — не допускается в транзакции)
+docker compose exec postgres psql -U crm -d crm_nko \
+  -c "CREATE ROLE crm_owner NOLOGIN" \
+  -c "CREATE ROLE crm_app LOGIN PASSWORD 'crm_app_password'"
+
+# 2. бэкенд: Flyway сам накатит V1→V2→V3
+docker compose build backend && docker compose up -d backend
+
+# 3. владение таблицами и гранты (вне миграций: ALTER TABLE ... OWNER требует
+#    ACCESS EXCLUSIVE и дедлокнулся с пулом HikariCP на старте Flyway)
+docker compose exec -T postgres psql -U crm -d crm_nko \
+  < backend/src/main/resources/db/provision/grants_and_ownership.sql
+
+# 4. демо-данные
+docker compose exec -T postgres psql -U crm -d crm_nko \
+  < backend/src/main/resources/db/seed/demo_seed.sql
 ```
 
-> Нюанс Flyway: миграции здесь применены вручную, поэтому при первом запуске бэкенда
-> с Flyway нужно либо очистить том и дать Flyway применить V1–V3 самостоятельно
-> (роли `crm_owner`/`crm_app` должны существовать заранее), либо использовать
-> `baseline-on-migrate` с `baseline-version = 3`. Подключение бэкенда — пользователем
-> `crm_app` (RLS); `DB_USER`/`DB_PASSWORD` в compose позже меняются на него.
+> Подключение бэкенда — пользователем `crm_app` (RLS активен), миграции Flyway —
+> отдельной учёткой `spring.flyway.user` (по умолчанию `crm`). `KEYCLOAK_ISSUER`/
+> `JWT_ENABLED` — включаются на этапе 2 (Keycloak).

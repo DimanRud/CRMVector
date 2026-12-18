@@ -52,18 +52,23 @@ PostgreSQL 17 (Docker) — RLS как вторая линия защиты (V3)
 
 ## 3. Этапы разработки
 
-### Этап 1. Подъём каркаса — цель: `/actuator/health` отвечает
+### Этап 1. Подъём каркаса — ✅ выполнен 18.12.2026
 
-- Разрешить Flyway-историю: рекомендуется `docker compose down -v` и чистый
-  старт (том пересоздаётся, Flyway сам накатит V1–V3; роли `crm_owner`/
-  `crm_app` создать заранее — `CREATE ROLE` вне миграций). Альтернатива:
-  `spring.flyway.baseline-on-migrate=true` + `baseline-version=3` на
-  существующем томе.
-- Compose: сервис `backend` подключать к БД пользователем `crm_app`
-  (`DB_USER`/`DB_PASSWORD`).
-- `SecurityConfig`: stateless, JWT-ресурс-сервер (issuer уже в `application.yml`).
-- Проверка: `mvn spring-boot:run`, health OK; подключение под `crm_app`
-  доказано в `docs/DATABASE.md`.
+- Разрешение Flyway-истории: чистый старт (`down -v`), роли `crm_owner`/`crm_app`
+  созданы заранее вне миграций; Flyway бэкенда применил V1→V2→V3 за 0.3 с
+  (`Successfully applied 3 migrations, now at version v3`).
+- Бэкенд подключается к БД пользователем `crm_app` (compose env); миграции Flyway —
+  отдельной учёткой (`spring.flyway.user`, по умолчанию `crm`).
+- `SecurityConfig`: stateless; `app.security.jwt-enabled=false` до подключения
+  Keycloak (API открыто, health/swagger — всегда доступны); issuer пустой по умолчанию.
+- Сборка без локального JDK: многостадийный `backend/Dockerfile`
+  (maven:3.9-eclipse-temurin-21 → eclipse-temurin:21-jre-alpine).
+- **Отклонение от плана (зафиксировано):** `ALTER TABLE ... OWNER` внутри миграции
+  дедлокнулся с пулом HikariCP («idle in transaction» с ACCESS SHARE) — владение
+  таблицами и гранты вынесены в `db/provision/grants_and_ownership.sql`
+  (применяется один раз после старта бэкенда).
+- Результат: `/actuator/health` → `{"status":"UP"}`, `/api/health` → ok,
+  сид переналит, RLS-контроль под `crm_app` подтверждён (default deny, скоупы ролей).
 
 ### Этап 2. Keycloak и контекст пользователя
 
