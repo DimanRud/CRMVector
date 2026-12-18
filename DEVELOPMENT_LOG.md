@@ -158,5 +158,14 @@ V1→V2→V3 на чистом кластере, `/actuator/health` → UP. Бэ
 в миграции vs пул HikariCP — владение/гранты вынесены в
 `db/provision/grants_and_ownership.sql` (провижининг после старта).
 
-**Следующие шаги:** этап 2 — Keycloak (realm `crm-nko`, связка `users.keycloak_sub`,
-`crm.set_user` в транзакциях), затем доменные модули по роадмапу.
+**Инструменты разработки и Keycloak (18.12.2026):** установлены Temurin JDK
+21.0.13 и Maven 3.9.9 (~/tools) + сгенерирован Maven Wrapper в backend/
+(локальная сборка jar работает: `./mvnw package`). Keycloak 26 поднят в
+Docker, realm `crm-nko` из `keycloak/realm-crm-nko.json` (клиент crm-backend,
+пользователи demo.*, отключён VERIFY_PROFILE — иначе KC26 блокирует вход
+«Account is not fully set up»). JWT для demo.pm получен, `sub` = UUID
+Keycloak → будущая связка `users.keycloak_sub`.
+
+**Следующие шаги:** завершить этап 2 — включить `JWT_ENABLED`, фильтр
+`keycloak_sub → users`, `crm.set_user` в транзакциях сервисного слоя;
+затем доменные модули по роадмапу.

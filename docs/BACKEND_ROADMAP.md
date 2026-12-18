@@ -72,6 +72,20 @@ PostgreSQL 17 (Docker) — RLS как вторая линия защиты (V3)
 
 ### Этап 2. Keycloak и контекст пользователя
 
+> **Инфраструктура подготовлена 18.12.2026:** Keycloak 26 в compose
+> (сервис `keycloak`, admin/admin → http://127.0.0.1:8180), realm `crm-nko`
+> импортируется из `keycloak/realm-crm-nko.json` при старте (`--import-realm`):
+> клиент `crm-backend` (confidential, secret `crm-backend-secret`,
+> direct grant для dev), 10 пользователей `demo.*` с паролем
+> `demo-password-123` (маппинг логинов совпадает с `users.login` в БД),
+> realm-роли = базовые профили. Токены выдаются (проверено direct grant).
+> Особенность Keycloak 26: required action `VERIFY_PROFILE` отключён в realm
+> (иначе вход блокируется «Account is not fully set up» у пользователей
+> без email). Данные Keycloak живут в контейнере — пересоздание перечитывает
+> realm из файла (by design для dev).
+
+Остаётся прикладная часть:
+
 - Настроить realm `crm-nko` в сервисе `keycloak` из compose: клиент
   `crm-backend` (confidential), тестовые пользователи, роли realm =
   базовые профили (`outreach`, `coord`, ...) для маршрутизации.
