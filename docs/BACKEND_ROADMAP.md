@@ -108,38 +108,47 @@ PostgreSQL 17 (Docker) — RLS как вторая линия защиты (V3)
 - Сброс доступа — администратором через отключение `users.active`
   (протокол `manage`-операций в `audit_log`).
 
-### Этап 3. Доменные модули (ядро → периферия)
+### Этап 3. Доменные модули — 12 подэтапов, каждый с критериями готовности
 
-Каждый модуль: JPA-сущности → репозиторий → сервис (правила **1:1 из
-`CrmEngine`**) → контроллер (эндпоинты по `handlers.ts`) → DTO с фильтрацией
-полей по `field_grants` → тесты.
+Работаем **строго по одному модулю**: не переходим к следующему, пока текущий
+не «зелёный». Для каждого модуля обязательны все пять шагов:
 
-1. **clients** — создание (проверка УИК, обязательность по `field_definitions`,
-   права write по грантам), список с фильтрами/пагинацией, карточка + история,
-   назначение проектов (кроме `support` — только через согласие).
-2. **tests** — комментарий обязателен, результат маскируется без права `read`,
-   `POST /api/tests/:id/reveal` (не `/view`) → запись в `sensitive_access_log`.
-3. **support-cases** — решение по согласию, этапы строго по порядку
-   (started→center→registered→therapy→suppressed), риск/завершение — только pm;
-   один активный кейс на клиента (индекс уже в БД).
-4. **tasks** (+комментарии, статусная модель open→done|cancelled).
-5. **events** (+участники, проверка «реаб-группа только для УФИЦ», правило
-   видимости по участникам).
-6. **inventory** — поставки/отмена, сборка по рецепту в транзакции
-   (`SELECT ... FOR UPDATE` по комплектующим), выдачи с запретом
-   отрицательного остатка; остатки из `v_kit_stock`/`v_good_stock`.
-7. **trips / appointments** — бригада только из аутрич проекта, отчёт →
-   подтверждение, двойное бронирование закрыто индексом.
-8. **work/rates** — идемпотентность по `source`, сумма фиксируется в момент
-   записи; ставки — director.
-9. **corrections** — снимок `before_value` в той же транзакции; одобрение pm:
-   `FOR UPDATE` + сверка текущего значения с `before_value` (защита от
-   перезаписи, как в движке); решения — только pm (и в API, и в RLS).
-10. **reports/export** — CSV/JSON/XML по образцу `serializeReport` фронта.
-11. **admin** — сотрудники (связка с Keycloak), роли, `field_grants`,
-    составы наборов, имущество, API-токены (хэши), чтение журналов.
-12. **fund** — изолированный контур: лиды/пожертвования/рассылки
-    (получатели — только `consent = true` и не `lost`).
+1. **Сервис** — правила 1:1 из `CrmEngine` (engine.ts), все запросы в БД —
+   только через `CrmTemplate.inUserContext` (RLS-контекст).
+2. **Контроллер** — эндпоинты по `frontend/src/mocks/handlers.ts`; входные DTO
+   с whitelist-валидацией; выходные DTO — с фильтрацией полей по
+   `field_grants` (аналог `projectClient`/`projectTest`/`projectFollowup`).
+3. **Автотесты** — порт соответствующих сценариев из `frontend/src/test/`
+   (`engine.test.ts` — 9, `api.test.ts` — 3) на JUnit + Testcontainers
+   (PostgreSQL 17, образ уже в кэше Docker; контейнер поднимается один раз
+   на модуль 3.1 и переиспользуется).
+4. **Ручная проверка токенами** — позитив и негатив (401/403/404/409) минимум
+   под двумя ролями (у меня, командой проверок curl; вы — через Swagger UI).
+5. **RLS-контроль** — приложение ходит под `crm_app`: попытка достать чужое
+   даёт пустоту/404, а не чужие данные.
+
+Порядок модулей (ядро → периферия):
+
+| № | Модуль | Эндпоинты | Правила из движка | Проверка (порт фронтовых тестов / ручное) |
+|---|---|---|---|---|
+| 3.1 | **Клиенты и анкета** | `/api/clients` (+`/check-uik`, `/:id`, `/bulk-project`) | уникальность УИК (регистронезависимо, уже в БД); обязательность по `field_definitions`; запись по `field_grants`; rehab_squad → учреждение УФИЦ; `support` — только через согласие; фильтры/сортировка/пагинация | «scopes clients…», «enforces global UIK…», API «duplicate UIK → 409»; ручное: психологу вырезаны citizenship/social |
+| 3.2 | **Тесты** | `/api/tests` (+`/:id/reveal`) | полномочие `outreach`; клиент в проекте тестирования; комментарий обязателен; маскировка результата без права read; reveal → `sensitive_access_log` + история | «validates tests, requires comment, audits result reveal»; API «psych → 403» |
+| 3.3 | **Сопровождение** | `/api/support-cases` (+`/milestones`, `/decision`) | решение accepted/refused/independent; один активный кейс (индекс БД); этапы строго по порядку; риск/завершение — только `pm`; при accepted `planned = +14 дней` | «runs support flow through milestones…» |
+| 3.4 | **Задачи** | `/api/tasks` (+comments, assign, complete) | свои/менеджеры; завершение один раз → запись в work_records с идемпотентностью по source | «counts completed tasks once…» (часть задач) |
+| 3.5 | **Мероприятия** | `/api/events` | участники без дублей; `count ≥ числа участников`; учреждение обязательно для group/outreach/rehab_group; rehab_group — клиенты отряда + УФИЦ; видимость через `crm.event_visible` | ручное: у Петрова без rehab-скоупа 9 событий вместо 12 |
+| 3.6 | **Склад** | `/api/inventory` (supplies, assembly, issues) | полномочие `inventory`; отмена неиспользованной поставки; сборка по рецепту в транзакции с `FOR UPDATE`; выдача не сверх остатка; остатки из `v_kit_stock`/`v_good_stock` | «keeps warehouse stock consistent» (часть склада) |
+| 3.7 | **Выезды и расписание** | `/api/trips`, `/api/appointments` | бригада только из аутрич проекта; отчёт → подтверждение → начисление работы; двойное бронирование закрыто индексом `ux_appointments_slot` | «psych notes…» (appointment→consultation); ручное planned→reported→approved |
+| 3.8 | **Учёт работ и ставки** | `/api/worklog`, `/api/rates` | полномочия `reports`/`rates`; `source` уникален; сумма фиксируется в момент записи | «counts completed tasks once…» (часть work) |
+| 3.9 | **Исправления** | `/api/corrections` | снимок `before_value` в той же транзакции; один pending на поле (индекс); решает только `pm` (и в API, и в RLS); `FOR UPDATE` + сверка before → 409 «создайте новый запрос» | «allows only project manager to approve corrections and rejects stale overwrites» |
+| 3.10 | **Отчёты и экспорт** | `/api/reports` (json/csv/xml) | полномочие `reports`; форматы по `serializeReport`; консультации психолога не попадают в выгрузки | «serializes CSV with BOM…», «psych notes не в export» |
+| 3.11 | **Администрирование** | `/api/admin` (users, roles, grants, kit-catalog, assets, tokens, audit) | полномочие `admin`; отзыв доступа = `users.active=false`; настройка `field_grants` вступает в силу немедленно | API «switches roles and applies field-level grants»; ручное: `none` → поле исчезает из ответов |
+| 3.12 | **Фандрайзинг** | `/api/fund` (leads, donations, campaigns) | полномочие `fund`; изоляция от медицинского контура; получатели рассылки: `consent=true` + email + не `lost` + сегмент | «keeps psychological notes private and gates campaigns by donor consent» (часть fund) |
+
+Веха: после **3.1–3.2** фронтенд может переключиться на живой API для реестра
+клиентов (vite-прокси `/api` → 8080, выключение MSW) — решаем по факту
+готовности. Дата-зависимые правила («не в будущем», просроченность) пишутся
+относительно текущей даты сервера — в движке это `DEMO_TODAY`, на бэкенде —
+`LocalDate.now()`.
 
 ### Этап 4. Фильтрация полей и валидация
 
