@@ -131,7 +131,7 @@ PostgreSQL 17 (Docker) — RLS как вторая линия защиты (V3)
 
 | № | Модуль | Эндпоинты | Правила из движка | Проверка (порт фронтовых тестов / ручное) |
 |---|---|---|---|---|
-| 3.1 | **Клиенты и анкета** | `/api/clients` (+`/check-uik`, `/:id`, `/bulk-project`) | уникальность УИК (регистронезависимо, уже в БД); обязательность по `field_definitions`; запись по `field_grants`; rehab_squad → учреждение УФИЦ; `support` — только через согласие; фильтры/сортировка/пагинация | «scopes clients…», «enforces global UIK…», API «duplicate UIK → 409»; ручное: психологу вырезаны citizenship/social |
+| 3.1 | **Клиенты и анкета** ✅ 19.12 | `/api/clients` (+`/check-uik`, `/:id`, `/bulk-project`) | — | 3/3 JUnit, ручные проверки токенами: 23/20/20/0 по ролям, 409/400/404, маскировка полей психолога |
 | 3.2 | **Тесты** | `/api/tests` (+`/:id/reveal`) | полномочие `outreach`; клиент в проекте тестирования; комментарий обязателен; маскировка результата без права read; reveal → `sensitive_access_log` + история | «validates tests, requires comment, audits result reveal»; API «psych → 403» |
 | 3.3 | **Сопровождение** | `/api/support-cases` (+`/milestones`, `/decision`) | решение accepted/refused/independent; один активный кейс (индекс БД); этапы строго по порядку; риск/завершение — только `pm`; при accepted `planned = +14 дней` | «runs support flow through milestones…» |
 | 3.4 | **Задачи** | `/api/tasks` (+comments, assign, complete) | свои/менеджеры; завершение один раз → запись в work_records с идемпотентностью по source | «counts completed tasks once…» (часть задач) |
