@@ -26,11 +26,10 @@ spring:
   security:
     oauth2:
       resourceserver:
-        jwt:
-          # dev: декодер по JWKS (Keycloak снаружи Docker, KC_HOSTNAME=localhost).
-          # issuer-uri НЕ задаётся: пустая строка порождает валидатор iss с пустым
-          # ожиданием и отбрасывает любой токен. iss/aud — этап 7 (prod).
-          jwk-set-uri: ${KEYCLOAK_JWKS_URI:}
+        # dev: декодер JWT по JWKS. Свойство jwk-set-uri НЕ задаётся в файле
+        # (пустое значение активирует авто-конфигурацию и падает при старте);
+        # адрес ключей передаётся env SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI
+        # (docker-compose). iss/aud-валидация — этап 7 (prod).
 
 app:
   security:

@@ -45,7 +45,7 @@ services:
       JWT_ENABLED: "true"
       # Keycloak снаружи Docker (KC_HOSTNAME=localhost): JWKS читается через
       # host.docker.internal, iss в токенах = http://localhost:8180
-      KEYCLOAK_JWKS_URI: http://host.docker.internal:8180/realms/crm-nko/protocol/openid-connect/certs
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI: http://host.docker.internal:8180/realms/crm-nko/protocol/openid-connect/certs
     restart: on-failure
     depends_on:
       postgres:

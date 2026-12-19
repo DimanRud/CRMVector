@@ -14,6 +14,12 @@ public class ApiExceptionHandler {
     public record ErrorResponse(String message, Instant timestamp, Map<String, String> fieldErrors) {
     }
 
+    @ExceptionHandler(DomainException.class)
+    public ResponseEntity<ErrorResponse> handleDomain(DomainException ex) {
+        return ResponseEntity.status(ex.getStatus())
+                .body(new ErrorResponse(ex.getMessage(), Instant.now(), Map.of()));
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException ex) {
         var fields = ex.getBindingResult().getFieldErrors().stream()
