@@ -1,4 +1,5 @@
 import { addDaysIso, DEMO_TODAY } from '@/lib/utils';
+import { ROLE_CREDENTIALS } from './credentials';
 import type {
   CrmEvent,
   FieldDefinition,
@@ -192,7 +193,7 @@ export const ROLE_DEFINITIONS: RoleDefinition[] = [
     id: 'outreach',
     name: 'Аутрич-сотрудник',
     base: 'outreach',
-    pages: ['work', 'clients', 'events', 'tests', 'followups', 'institutions', 'tasks', 'kits', 'worklog', 'skills', 'corrections', 'my-trips', 'schedule'],
+    pages: ['work', 'clients', 'events', 'tests', 'followups', 'institutions', 'tasks', 'kits', 'skills', 'corrections', 'my-trips', 'schedule'],
     ops: ['outreach', 'tasks', 'skills'],
     active: true,
   },
@@ -428,7 +429,7 @@ export function createSeedState(): CrmState {
     name: d.id === 'outreach' ? STAFF[0]! : ({ coord: 'Координатор Е.', pm: 'Руководитель М.', psych: 'Психолог И.', warehouse: 'Кладовщик Д.', director: 'Директор Н.', admin: 'Администратор С.', fund: 'Фандрайзер О.' }[d.id] ?? d.name),
     role: d.id,
     projects: ['director', 'admin', 'warehouse', 'fund'].includes(d.id) ? PROJECTS.map((p) => p.id) : PROJECTS.slice(0, 2).map((p) => p.id),
-    login: 'demo.' + d.id,
+    login: ROLE_CREDENTIALS.find((c) => c.role === d.id)?.login ?? 'demo.' + d.id,
     active: true,
     firstLogin: false,
   }));

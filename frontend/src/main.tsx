@@ -16,13 +16,17 @@ const queryClient = new QueryClient({
 });
 
 async function bootstrap() {
-  // MSW (заглушки) — только при явном флаге; иначе фронт работает на живой API
+  // MSW (заглушки) — только при явном флаге VITE_ENABLE_MSW; иначе живой API
   if (import.meta.env.VITE_ENABLE_MSW === 'true') {
-    const { worker } = await import('./mocks/browser');
-    await worker.start({
-      onUnhandledRequest: 'bypass',
-      serviceWorker: { url: '/mockServiceWorker.js' },
-    });
+    try {
+      const { worker } = await import('./mocks/browser');
+      await worker.start({
+        onUnhandledRequest: 'bypass',
+        serviceWorker: { url: `${import.meta.env.BASE_URL}mockServiceWorker.js` },
+      });
+    } catch (e) {
+      console.error('Не удалось запустить демо-режим MSW', e);
+    }
   }
 
   createRoot(document.getElementById('root')!).render(

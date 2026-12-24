@@ -1,54 +1,60 @@
 import { create } from 'zustand';
 import type { GrantForm, SessionInfo } from '@/types/domain';
-import { api, isMock, getDemoToken } from '@/lib/api';
-
-// Демо-пользователи Keycloak (пароль единый, см. keycloak/realm-crm-nko.json)
-const DEMO_PASSWORD = 'demo-password-123';
+import { api, ApiError, getAuthToken, setAuthToken } from '@/lib/api';
 
 interface SessionState {
   session: SessionInfo | null;
   loading: boolean;
   load: () => Promise<void>;
-  switchRole: (roleId: string) => Promise<void>;
-  switchUser: (userId: string) => Promise<void>;
+  login: (login: string, password: string) => Promise<SessionInfo>;
+  logout: () => Promise<void>;
   can: (form: GrantForm, key: string, level?: 'read' | 'write') => boolean;
 }
 
 export const useSession = create<SessionState>((set, get) => ({
   session: null,
-  loading: true,
+  loading: Boolean(getAuthToken()),
   load: async () => {
+    if (!getAuthToken()) {
+      set({ session: null, loading: false });
+      return;
+    }
+    if (get().session) {
+      set({ loading: false });
+      return;
+    }
     set({ loading: true });
     try {
-      // Живой бэкенд без токена: автоматический демо-вход аутрич-сотрудника,
-      // дальше роли переключаются штатным переключателем
-      if (!isMock && !getDemoToken()) {
-        await api.demoLogin('demo.outreach', DEMO_PASSWORD);
-      }
       const session = await api.session();
       set({ session, loading: false });
     } catch (e) {
-      set({ loading: false });
+      if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
+        setAuthToken(null);
+        set({ session: null, loading: false });
+      } else {
+        set({ loading: false });
+      }
+    }
+  },
+  login: async (login, password) => {
+    const { token } = await api.login({ login, password });
+    setAuthToken(token);
+    try {
+      const session = await api.session();
+      set({ session, loading: false });
+      return session;
+    } catch (e) {
+      setAuthToken(null);
       throw e;
     }
   },
-  switchRole: async (roleId) => {
-    if (!isMock) {
-      await api.demoLogin(`demo.${roleId}`, DEMO_PASSWORD);
-      set({ session: await api.session() });
-      return;
+  logout: async () => {
+    try {
+      if (getAuthToken()) await api.logout();
+    } finally {
+      setAuthToken(null);
+      set({ session: null, loading: false });
     }
-    const session = await api.switchRole(roleId);
-    set({ session });
-  },
-  switchUser: async (userId) => {
-    if (!isMock) {
-      await api.demoLogin(userId, DEMO_PASSWORD);
-      set({ session: await api.session() });
-      return;
-    }
-    const session = await api.switchUser(userId);
-    set({ session });
   },
   can: (form, key, level = 'read') => {
     const grant = get().session?.grants?.[form]?.[key];

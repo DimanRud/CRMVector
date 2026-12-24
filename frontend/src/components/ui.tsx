@@ -74,16 +74,16 @@ export function Field({
 }) {
   return (
     <div className={cn('fld', error && 'is-invalid', className)} data-f={id}>
-      <label htmlFor={id} className="lbl">
+      <label htmlFor={id} className="lbl" data-error={error || undefined}>
         {label}
         {optional && <span className="opt">необязательно</span>}
       </label>
       {children}
-      {help && !error && <p className="mt-1.5 text-[0.75rem] text-ink-3">{help}</p>}
+      {help && <p className="mt-1.5 text-[0.75rem] text-ink-3">{help}</p>}
       {error && (
-        <p className="mt-1.5 text-[0.75rem] text-bad" role="alert">
+        <span className="sr-only" role="alert">
           {error}
-        </p>
+        </span>
       )}
     </div>
   );

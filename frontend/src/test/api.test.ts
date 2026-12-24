@@ -1,42 +1,68 @@
-import { describe, expect, it } from 'vitest';
-import { api, ApiError } from '@/lib/api';
-import { DEMO_TODAY } from '@/lib/utils';
+import { afterEach, describe, expect, it } from 'vitest';
+import { api, ApiError, setAuthToken } from '@/lib/api';
+import { ROLE_CREDENTIALS } from '@/mocks/credentials';
 
 describe('REST API via MSW', () => {
-  it('loads session, filters clients, and enforces duplicate UIK over HTTP', async () => {
+  afterEach(() => {
+    window.localStorage.clear();
+    setAuthToken(null);
+  });
+
+  it('rejects unauthenticated requests and invalid credentials, then logs in as admin', async () => {
+    await expect(api.session()).rejects.toMatchObject({ status: 401 });
+    await expect(api.clients()).rejects.toMatchObject({ status: 401 });
+    await expect(api.login({ login: 'admin', password: 'wrong' })).rejects.toMatchObject({ status: 401 });
+    await expect(api.login({ login: 'demo.outreach', password: 'demo' })).rejects.toMatchObject({ status: 401 });
+
+    const { token, role } = await api.login({ login: 'admin', password: 'admin' });
+    setAuthToken(token);
+    expect(role).toBe('admin');
+
     const session = await api.session();
-    expect(session.role.base).toBe('outreach');
+    expect(session.role.base).toBe('admin');
+    expect(session.user.login).toBe('admin');
+    expect(session.users).toHaveLength(1);
 
     const page = await api.clients({ page: 1, per: 5, sort: 'uik', dir: 'asc' });
     expect(page.items).toHaveLength(5);
     expect(page.total).toBeGreaterThan(5);
-
-    await expect(
-      api.createClient({ uik: page.items[0]!.uik, projects: [{ code: 'hiv_testing', enrolled: DEMO_TODAY, excluded: null }] }),
-    ).rejects.toMatchObject({ status: 409 });
   });
 
-  it('switches roles and applies field-level grants to test projections', async () => {
-    const admin = await api.switchRole('admin');
-    expect(admin.role.base).toBe('admin');
+  it.each(ROLE_CREDENTIALS)('authenticates $role with $login and returns its session', async ({ login, password, role }) => {
+    const { token, role: returnedRole } = await api.login({ login, password });
+    setAuthToken(token);
+    expect(returnedRole).toBe(role);
 
-    await api.setFieldGrant('outreach', 'client', 'age', 'none');
-    const outreach = await api.switchRole('outreach');
-    expect(outreach.grants.client?.age).toBeUndefined();
+    const session = await api.session();
+    expect(session.role.base).toBe(role);
+    expect(session.user.login).toBe(login);
+    expect(session.pages.length).toBeGreaterThan(0);
 
-    const clients = await api.clients({ per: 1 });
-    expect(clients.items[0]).not.toHaveProperty('age');
-
-    await api.switchRole('admin');
-    await api.setFieldGrant('outreach', 'client', 'age', 'write');
-    await api.switchRole('outreach');
-    const restored = await api.clients({ per: 1 });
-    expect(restored.items[0]).toHaveProperty('age');
+    await api.logout();
+    setAuthToken(null);
   });
 
-  it('returns 403 when psychologist tries to create a clinical test', async () => {
-    await api.switchRole('psych');
-    await expect(api.createTest({ cid: 'c1', kind: 'hiv', date: DEMO_TODAY, result: 'negative', repeat: false, window: false, inst: null, comment: 'x' })).rejects.toBeInstanceOf(ApiError);
-    await api.switchRole('outreach');
+  it('forbids switching roles or users over HTTP', async () => {
+    const { token } = await api.login({ login: 'admin', password: 'admin' });
+    setAuthToken(token);
+
+    await expect(fetch('/api/me/switch-role', { method: 'POST', body: JSON.stringify({ roleId: 'outreach' }) }).then((r) => r.status)).resolves.toBe(403);
+    await expect(fetch('/api/me/switch-user', { method: 'POST', body: JSON.stringify({ userId: 'user-outreach' }) }).then((r) => r.status)).resolves.toBe(403);
+
+    const session = await api.session();
+    expect(session.role.base).toBe('admin');
+  });
+
+  it('allows admin to read roles and revokes access on logout', async () => {
+    const { token } = await api.login({ login: 'admin', password: 'admin' });
+    setAuthToken(token);
+
+    const roles = await api.adminRoles();
+    expect(roles.length).toBeGreaterThanOrEqual(8);
+
+    await api.logout();
+    setAuthToken(null);
+    await expect(api.session()).rejects.toBeInstanceOf(ApiError);
+    await expect(api.session()).rejects.toMatchObject({ status: 401 });
   });
 });

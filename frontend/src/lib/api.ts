@@ -31,6 +31,30 @@ import type {
   WorkRecord,
 } from '@/types/domain';
 
+const AUTH_TOKEN_KEY = 'crm-nko-auth-token';
+
+// Режим заглушек (MSW): явный флаг VITE_ENABLE_MSW=true или тестовый прогон.
+// Иначе фронт ходит на живой бэкенд (vite-прокси /api) с JWT демо-входа.
+export const isMock = import.meta.env.VITE_ENABLE_MSW === 'true' || import.meta.env.MODE === 'test';
+
+// vitest (jsdom) не публикует bare-global localStorage — только window.localStorage
+function tokenStorage(): Storage | null {
+  if (typeof localStorage !== 'undefined') return localStorage;
+  if (typeof window !== 'undefined' && window.localStorage) return window.localStorage;
+  return null;
+}
+
+export function getAuthToken(): string | null {
+  return tokenStorage()?.getItem(AUTH_TOKEN_KEY) ?? null;
+}
+
+export function setAuthToken(token: string | null) {
+  const storage = tokenStorage();
+  if (!storage) return;
+  if (token) storage.setItem(AUTH_TOKEN_KEY, token);
+  else storage.removeItem(AUTH_TOKEN_KEY);
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -41,28 +65,32 @@ export class ApiError extends Error {
   }
 }
 
-// Режим заглушек (MSW): явный флаг VITE_ENABLE_MSW=true или тестовый прогон.
-// Без него фронт ходит на живой бэкенд (vite-прокси /api) с JWT демо-входа.
-export const isMock = import.meta.env.VITE_ENABLE_MSW === 'true' || import.meta.env.MODE === 'test';
-const DEMO_TOKEN_KEY = 'crm-demo-token';
-
-export function getDemoToken(): string | null {
-  return typeof localStorage === 'undefined' ? null : localStorage.getItem(DEMO_TOKEN_KEY);
-}
-
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const token = getDemoToken();
-  const res = await fetch(path, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(init?.headers ?? {}),
-    },
-  });
-  const data = (await res.json()) as T & { message?: string };
-  if (!res.ok) throw new ApiError(data.message || `Ошибка запроса (${res.status})`, res.status);
-  return data;
+  const token = getAuthToken();
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      ...init,
+      headers: {
+        ...(init?.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(init?.headers ?? {}),
+      },
+    });
+  } catch {
+    throw new ApiError('Сервер недоступен. Перезагрузите страницу или проверьте, что бэкенд запущен.', 0);
+  }
+  const text = await res.text();
+  let data: (T & { message?: string }) | undefined;
+  if (text) {
+    try {
+      data = JSON.parse(text) as T & { message?: string };
+    } catch {
+      throw new ApiError(`Сервер вернул некорректный ответ (${res.status}). Перезагрузите страницу.`, res.status);
+    }
+  }
+  if (!res.ok) throw new ApiError(data?.message || `Ошибка запроса (${res.status})`, res.status);
+  return data as T;
 }
 
 const post = <T>(path: string, body?: unknown) =>
@@ -71,17 +99,9 @@ const put = <T>(path: string, body: unknown) => request<T>(path, { method: 'PUT'
 const patch = <T>(path: string, body: unknown) => request<T>(path, { method: 'PATCH', body: JSON.stringify(body) });
 
 export const api = {
-  // Демо-вход (только живой бэкенд с app.demo-mode=true): обмен логина/пароля
-  // демо-пользователя Keycloak на JWT; токен хранится в localStorage.
-  demoLogin: async (login: string, password: string) => {
-    const data = await post<{ access_token: string }>('/api/dev/token', { login, password });
-    localStorage.setItem(DEMO_TOKEN_KEY, data.access_token);
-  },
-  clearDemoToken: () => localStorage.removeItem(DEMO_TOKEN_KEY),
-
+  login: (credentials: { login: string; password: string }) => post<{ token: string; role: RoleBase }>('/api/auth/login', credentials),
+  logout: () => post<void>('/api/auth/logout'),
   session: () => request<SessionInfo>('/api/me/session'),
-  switchRole: (roleId: string) => post<SessionInfo>('/api/me/switch-role', { roleId }),
-  switchUser: (userId: string) => post<SessionInfo>('/api/me/switch-user', { userId }),
   fields: () => request<FieldDefinition[]>('/api/fields'),
   institutions: () => request<Institution[]>('/api/institutions'),
   projects: () => request<Project[]>('/api/projects'),

@@ -278,3 +278,26 @@ vite-прокси: 401 без токена → сессия и список кл
 в модуле 3.8.
 
 **Следующие шаги:** 3.5 «Мероприятия».
+
+---
+
+## 12. Порт UI-слоя из main (25 декабря 2026)
+
+Решение (после сравнения веток): из 10 коммитов origin/main в feature/warehouse
+перенесён **только фронтенд-UI** — экраны ролей (pages/roles/*), переработанный
+роутер, экран логина с кнопкой выхода, логотип. НЕ перенесено намеренно:
+собственная backend-авторизация (ru.nko.crm.auth, «heshe») — противоречит
+решению о Keycloak; миграция V2__auth_heshe.sql — коллизия версий с нашей
+V2__domain_schema.sql (Flyway не стартовал бы); удаление документации.
+Связка UI с нашим стеком: DevTokenController обслуживает контракт фронта
+POST /api/auth/login {login,password} -> {token} (direct grant у Keycloak,
+только при app.demo-mode), /api/auth/logout — заглушка 200; экран логина
+предзаполняет demo.outreach / demo-password-123 в живом режиме.
+Проверка: typecheck, 27/27 тестов фронта, build, вход по новому контракту.
+Реестр исправлений по ходу: тесты их ветки были красными ещё в main —
+корневая причина: окружение vitest+jsdom не предоставляет localStorage
+(about:blank без ориджина); лечится шимом src/test/localstorage-shim.ts
+(импорт первым в setup.ts, чтобы движок моков получил storage); + защита
+getAuthToken от отсутствия localStorage; + NPE в DevTokenController (Map.of
+не принимает null — поле role). MSW-режим (VITE_ENABLE_MSW=true) работает
+с их движком и credentials (admin/admin и т.д.) для разработки без бэкенда.
