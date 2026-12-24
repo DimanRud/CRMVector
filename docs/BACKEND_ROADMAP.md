@@ -137,8 +137,8 @@ PostgreSQL 17 (Docker) — RLS как вторая линия защиты (V3)
 | 3.4 | **Задачи** | `/api/tasks` (+comments, assign, complete) | свои/менеджеры; завершение один раз → запись в work_records с идемпотентностью по source | «counts completed tasks once…» (часть задач) |
 | 3.5 | **Мероприятия** | `/api/events` | участники без дублей; `count ≥ числа участников`; учреждение обязательно для group/outreach/rehab_group; rehab_group — клиенты отряда + УФИЦ; видимость через `crm.event_visible` | ручное: у Петрова без rehab-скоупа 9 событий вместо 12 |
 | 3.6 | **Склад** | `/api/inventory` (supplies, assembly, issues) | полномочие `inventory`; отмена неиспользованной поставки; сборка по рецепту в транзакции с `FOR UPDATE`; выдача не сверх остатка; остатки из `v_kit_stock`/`v_good_stock` | «keeps warehouse stock consistent» (часть склада) |
-| 3.7 | **Выезды и расписание** | `/api/trips`, `/api/appointments` | бригада только из аутрич проекта; отчёт → подтверждение → начисление работы; двойное бронирование закрыто индексом `ux_appointments_slot` | «psych notes…» (appointment→consultation); ручное planned→reported→approved |
-| 3.8 | **Учёт работ и ставки** | `/api/worklog`, `/api/rates` | полномочия `reports`/`rates`; `source` уникален; сумма фиксируется в момент записи | «counts completed tasks once…» (часть work) |
+| 3.7 | **Выезды и расписание** | `/api/trips`, `/api/appointments` | бригада только из аутрич проекта; отчёт → подтверждение → **фиксация часов выезда**; двойное бронирование закрыто индексом `ux_appointments_slot` | «psych notes…» (appointment→consultation); ручное planned→reported→approved |
+| 3.8 | **Учёт отработанных часов** | `/api/worklog` | работа фиксируется в **часах** (`quantity`), без оплаты и зарплаты — денежные ставки вне первой версии; идемпотентность по `source` (одна операция — одна запись); просмотр — свои / руководители по скоупу | «counts completed tasks once…» (часть work) |
 | 3.9 | **Исправления** | `/api/corrections` | снимок `before_value` в той же транзакции; один pending на поле (индекс); решает только `pm` (и в API, и в RLS); `FOR UPDATE` + сверка before → 409 «создайте новый запрос» | «allows only project manager to approve corrections and rejects stale overwrites» |
 | 3.10 | **Отчёты и экспорт** | `/api/reports` (json/csv/xml) | полномочие `reports`; форматы по `serializeReport`; консультации психолога не попадают в выгрузки | «serializes CSV with BOM…», «psych notes не в export» |
 | 3.11 | **Администрирование** | `/api/admin` (users, roles, grants, kit-catalog, assets, tokens, audit) | полномочие `admin`; отзыв доступа = `users.active=false`; настройка `field_grants` вступает в силу немедленно | API «switches roles and applies field-level grants»; ручное: `none` → поле исчезает из ответов |
@@ -202,8 +202,8 @@ HTTP → JWT (keycloak_sub → users) → открытие транзакции 
   RLS вернёт пусто для чужого объекта → **404, а не 403** (не раскрывать
   существование записи).
 - **Гонки**: остатки склада, завершение задач, утверждение выездов —
-  `SELECT ... FOR UPDATE` в той же транзакции; повторное начисление работы
-  блокирует `UNIQUE(source)`.
+  `SELECT ... FOR UPDATE` в той же транзакции; повторная фиксация часов
+  блокируется `UNIQUE(source)`.
 - **Идемпотентность**: уникальные индексы `uik`, `work_records.source`,
   `ux_corrections_one_pending`, `ux_appointments_slot`, `ux_support_cases_one_active`.
 - **Ошибки**: единый формат `{ message }` (как в `ApiExceptionHandler`
@@ -224,8 +224,8 @@ HTTP → JWT (keycloak_sub → users) → открытие транзакции 
 | Задачи | свои | назначает | назначает | свои | свои | назначает | — | свои |
 | Выезды / расписание | отчёт | планирует | — | расписание | — | — | — | — |
 | Склад | выдача | — | — | — | RW | — | RW | — |
-| Ставки | — | R | — | — | — | RW | R | — |
-| Учёт работ / отчёты | свои | проект | проект | — | склад | все | все | — |
+| Нормы часов | — | R | — | — | — | RW | R | — |
+| Учёт часов / отчёты | свои | проект | проект | — | склад | все | все | — |
 | Исправления | создаёт | создаёт | **решает** | — | — | — | R | — |
 | Пользователи и роли | — | аутрич-роли | — | — | — | — | RW | — |
 | Аудит / просмотры | — | — | просмотры | — | — | — | всё | — |
