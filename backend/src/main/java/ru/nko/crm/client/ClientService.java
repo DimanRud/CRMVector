@@ -30,14 +30,17 @@ public class ClientService {
     private final Permissions permissions;
     private final FieldRegistry fields;
     private final ObjectMapper objectMapper;
+    private final ru.nko.crm.common.HistoryWriter historyWriter;
 
     public ClientService(CrmTemplate crmTemplate, JdbcTemplate jdbc,
-                         Permissions permissions, FieldRegistry fields, ObjectMapper objectMapper) {
+                         Permissions permissions, FieldRegistry fields, ObjectMapper objectMapper,
+                         ru.nko.crm.common.HistoryWriter historyWriter) {
         this.crmTemplate = crmTemplate;
         this.jdbc = jdbc;
         this.permissions = permissions;
         this.fields = fields;
         this.objectMapper = objectMapper;
+        this.historyWriter = historyWriter;
     }
 
     public Map<String, Object> list(UUID userId, Map<String, String> params) {
@@ -345,7 +348,7 @@ public class ClientService {
             jdbc.update("INSERT INTO client_projects (client_id, project_id, enrolled, excluded) VALUES (?, ?, ?, NULL)",
                     clientId, projectId, enrolled);
         }
-        addHistory(clientId, userId, "Создана карточка клиента");
+        historyWriter.add(clientId, userId, "Создана карточка клиента");
         return Map.of("client", buildCard(userId, clientId).get("client"));
     }
 
@@ -389,7 +392,7 @@ public class ClientService {
                     ON CONFLICT (client_id, project_id) DO UPDATE SET excluded = NULL
                     """, clientId, projectIds.get(0));
             jdbc.update("UPDATE clients SET version = version + 1 WHERE id = ?", clientId);
-            addHistory(clientId, userId, "Добавлен в проект " + code);
+            historyWriter.add(clientId, userId, "Добавлен в проект " + code);
             updated++;
         }
         return Map.of("updated", updated);
@@ -449,11 +452,6 @@ public class ClientService {
             byClient.computeIfAbsent((UUID) row.get("client_id"), k -> new ArrayList<>()).add(project);
         }
         return byClient;
-    }
-
-    private void addHistory(UUID clientId, UUID userId, String text) {
-        var author = jdbc.queryForObject("SELECT full_name FROM users WHERE id = ?", String.class, userId);
-        jdbc.update("INSERT INTO client_history (client_id, author, text) VALUES (?, ?, ?)", clientId, author, text);
     }
 
     private Object validateString(String value, FieldDef def) {

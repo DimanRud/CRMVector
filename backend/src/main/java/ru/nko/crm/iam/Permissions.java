@@ -29,4 +29,21 @@ public class Permissions {
         }
         throw DomainException.forbidden("Действие недоступно для этой роли");
     }
+
+    // Клинические роли (аналог clinicalRead движка): доступ к медицинским данным
+    public void requireClinical(UUID userId) {
+        var base = currentBase(userId);
+        if (!java.util.List.of("outreach", "coord", "pm", "psych", "admin").contains(base)) {
+            throw DomainException.forbidden("Действие недоступно для этой роли");
+        }
+    }
+
+    public String currentBase(UUID userId) {
+        return jdbc.query("""
+                        SELECT r.base_role FROM users u JOIN roles r ON r.id = u.role_id
+                        WHERE u.id = ? AND u.active
+                        """,
+                rs -> rs.next() ? rs.getString("base_role") : null,
+                userId);
+    }
 }
