@@ -37,6 +37,7 @@ public class SecurityConfig {
                     auth.requestMatchers("/actuator/health", "/actuator/info",
                             "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll();
                     if (jwtEnabled) {
+                        auth.requestMatchers("/api/dev/token").permitAll();
                         auth.anyRequest().authenticated();
                     } else {
                         auth.anyRequest().permitAll();

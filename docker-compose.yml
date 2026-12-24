@@ -43,6 +43,7 @@ services:
       DB_USER: crm_app
       DB_PASSWORD: crm_app_password
       JWT_ENABLED: "true"
+      APP_DEMO_MODE: "true"
       # Keycloak снаружи Docker (KC_HOSTNAME=localhost): JWKS читается через
       # host.docker.internal, iss в токенах = http://localhost:8180
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI: http://host.docker.internal:8180/realms/crm-nko/protocol/openid-connect/certs

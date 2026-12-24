@@ -1,6 +1,9 @@
 import { create } from 'zustand';
 import type { GrantForm, SessionInfo } from '@/types/domain';
-import { api } from '@/lib/api';
+import { api, isMock, getDemoToken } from '@/lib/api';
+
+// Демо-пользователи Keycloak (пароль единый, см. keycloak/realm-crm-nko.json)
+const DEMO_PASSWORD = 'demo-password-123';
 
 interface SessionState {
   session: SessionInfo | null;
@@ -17,6 +20,11 @@ export const useSession = create<SessionState>((set, get) => ({
   load: async () => {
     set({ loading: true });
     try {
+      // Живой бэкенд без токена: автоматический демо-вход аутрич-сотрудника,
+      // дальше роли переключаются штатным переключателем
+      if (!isMock && !getDemoToken()) {
+        await api.demoLogin('demo.outreach', DEMO_PASSWORD);
+      }
       const session = await api.session();
       set({ session, loading: false });
     } catch (e) {
@@ -25,10 +33,20 @@ export const useSession = create<SessionState>((set, get) => ({
     }
   },
   switchRole: async (roleId) => {
+    if (!isMock) {
+      await api.demoLogin(`demo.${roleId}`, DEMO_PASSWORD);
+      set({ session: await api.session() });
+      return;
+    }
     const session = await api.switchRole(roleId);
     set({ session });
   },
   switchUser: async (userId) => {
+    if (!isMock) {
+      await api.demoLogin(userId, DEMO_PASSWORD);
+      set({ session: await api.session() });
+      return;
+    }
     const session = await api.switchUser(userId);
     set({ session });
   },

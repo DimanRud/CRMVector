@@ -41,10 +41,24 @@ export class ApiError extends Error {
   }
 }
 
+// Режим заглушек (MSW): явный флаг VITE_ENABLE_MSW=true или тестовый прогон.
+// Без него фронт ходит на живой бэкенд (vite-прокси /api) с JWT демо-входа.
+export const isMock = import.meta.env.VITE_ENABLE_MSW === 'true' || import.meta.env.MODE === 'test';
+const DEMO_TOKEN_KEY = 'crm-demo-token';
+
+export function getDemoToken(): string | null {
+  return typeof localStorage === 'undefined' ? null : localStorage.getItem(DEMO_TOKEN_KEY);
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = getDemoToken();
   const res = await fetch(path, {
     ...init,
-    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(init?.headers ?? {}),
+    },
   });
   const data = (await res.json()) as T & { message?: string };
   if (!res.ok) throw new ApiError(data.message || `Ошибка запроса (${res.status})`, res.status);
@@ -57,6 +71,14 @@ const put = <T>(path: string, body: unknown) => request<T>(path, { method: 'PUT'
 const patch = <T>(path: string, body: unknown) => request<T>(path, { method: 'PATCH', body: JSON.stringify(body) });
 
 export const api = {
+  // Демо-вход (только живой бэкенд с app.demo-mode=true): обмен логина/пароля
+  // демо-пользователя Keycloak на JWT; токен хранится в localStorage.
+  demoLogin: async (login: string, password: string) => {
+    const data = await post<{ access_token: string }>('/api/dev/token', { login, password });
+    localStorage.setItem(DEMO_TOKEN_KEY, data.access_token);
+  },
+  clearDemoToken: () => localStorage.removeItem(DEMO_TOKEN_KEY),
+
   session: () => request<SessionInfo>('/api/me/session'),
   switchRole: (roleId: string) => post<SessionInfo>('/api/me/switch-role', { roleId }),
   switchUser: (userId: string) => post<SessionInfo>('/api/me/switch-user', { userId }),
